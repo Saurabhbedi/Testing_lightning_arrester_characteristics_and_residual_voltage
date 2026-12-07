@@ -63,8 +63,8 @@ window.addEventListener('resize', onResize);
 // =================================================================
 function initScene() {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x060810);
-  scene.fog = new THREE.FogExp2(0x060810, 0.028);
+  scene.background = new THREE.Color(0xcfd9e5);
+  scene.fog = new THREE.FogExp2(0xcfd9e5, 0.015);
 
   // Camera
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
@@ -78,37 +78,41 @@ function initScene() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   onResize();
 
-  // ── Lighting ──
-  // General ambient
-  scene.add(new THREE.AmbientLight(0x1a2535, 1.1));
+  // ── Lighting (Balanced Bright Modern High-Voltage Lab) ──
+  scene.add(new THREE.AmbientLight(0xdbe4ee, 0.35));
+  scene.add(new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.28));
 
-  // Warm hemisphere (sky=cool lab, ground=concrete)
-  scene.add(new THREE.HemisphereLight(0x2040a0, 0x101820, 0.5));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 0.42);
+  keyLight.position.set(-6, 10, 7);
+  keyLight.castShadow = true;
+  scene.add(keyLight);
 
-  // Ceiling fluorescent tubes  
+  // Ceiling fluorescent tubes
   const tubes = [
     [-5, 7.6, -5], [0, 7.6, -5], [5, 7.6, -5],
     [-5, 7.6,  2], [0, 7.6,  2], [5, 7.6,  2],
   ];
   tubes.forEach(([x, y, z]) => {
-    const pt = new THREE.PointLight(0xd0e0ff, 0.9, 18);
+    const pt = new THREE.PointLight(0xf8fbff, 0.08, 16);
     pt.position.set(x, y, z);
-    pt.castShadow = true;
     scene.add(pt);
-    // Tube mesh
-    addMesh(new THREE.BoxGeometry(0.07, 0.05, 1.3),
-            new THREE.MeshBasicMaterial({ color: 0xeeffff }),
+    // Tube mesh + housing
+    addMesh(new THREE.BoxGeometry(0.16, 0.06, 1.38),
+            new THREE.MeshPhongMaterial({ color: 0x64748b }),
+            x, y + 0.04, z);
+    addMesh(new THREE.BoxGeometry(0.09, 0.04, 1.3),
+            new THREE.MeshBasicMaterial({ color: 0xffffff }),
             x, y, z);
   });
 
   // Strobe (red warning, during test)
-  const strobe = new THREE.PointLight(0xff2200, 0, 7);
+  const strobe = new THREE.PointLight(0xff2200, 0, 9);
   strobe.name = 'strobe';
   strobe.position.set(0, 7.2, 0);
   scene.add(strobe);
 
   // Arrester arc glow (during test)
-  const arcGlow = new THREE.PointLight(0x4488ff, 0, 6);
+  const arcGlow = new THREE.PointLight(0x2563eb, 0, 7);
   arcGlow.name = 'arcGlow';
   arcGlow.position.set(0, 4.5, -1.5);
   scene.add(arcGlow);
@@ -118,23 +122,23 @@ function initScene() {
 //  ROOM GEOMETRY
 // =================================================================
 function buildRoom() {
-  // Floor
-  const floorM = mat(0x1a1f30);
+  // Floor (light industrial concrete epoxy)
+  const floorM = mat(0xc4cfd9, 18);
   const floor  = addMesh(new THREE.PlaneGeometry(22, 22), floorM, 0, 0, 0);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
 
   // Floor grid overlay
-  scene.add(new THREE.GridHelper(22, 22, 0x1e3050, 0x0d1830));
+  scene.add(new THREE.GridHelper(22, 22, 0x8294a8, 0xa8b6c6));
 
   // Ceiling
-  const ceil = addMesh(new THREE.PlaneGeometry(22, 22), mat(0x0c111c), 0, 8, 0);
+  const ceil = addMesh(new THREE.PlaneGeometry(22, 22), mat(0xdce4ee, 8), 0, 8, 0);
   ceil.rotation.x = Math.PI / 2;
 
-  // Walls (all DoubleSide to avoid culling issues)
-  const wm = new THREE.MeshLambertMaterial({ color: 0x0f1825, side: THREE.DoubleSide });
+  // Walls (soft architectural light grey-blue for clear equipment contrast)
+  const wm = new THREE.MeshLambertMaterial({ color: 0xb8c4d0, side: THREE.DoubleSide });
   // Back
-  const bw = addMesh(new THREE.PlaneGeometry(22, 8), wm, 0, 4, -11);
+  addMesh(new THREE.PlaneGeometry(22, 8), wm, 0, 4, -11);
   // Left
   const lw = addMesh(new THREE.PlaneGeometry(22, 8), wm.clone(), -11, 4, 0);
   lw.rotation.y = Math.PI / 2;
@@ -144,15 +148,15 @@ function buildRoom() {
 
   // Safety stripe band (back wall, floor level)
   for (let x = -10; x <= 10; x++) {
-    const stripe = addMesh(
-      new THREE.PlaneGeometry(1, 1.6),
-      new THREE.MeshBasicMaterial({ color: x % 2 === 0 ? 0xffcc00 : 0x151515, side: THREE.DoubleSide }),
-      x, 0.8, -10.98
+    addMesh(
+      new THREE.PlaneGeometry(1, 1.4),
+      new THREE.MeshBasicMaterial({ color: x % 2 === 0 ? 0xfacc15 : 0x1e293b, side: THREE.DoubleSide }),
+      x, 0.7, -10.98
     );
   }
 
   // Ceiling support beams
-  const beamM = mat(0x1e3040);
+  const beamM = mat(0x94a3b8);
   for (let z = -9; z <= 7; z += 8) {
     addMesh(new THREE.BoxGeometry(22, 0.18, 0.18), beamM, 0, 7.9, z);
   }
@@ -163,13 +167,13 @@ function buildRoom() {
   // Warning danger plates on side walls
   [-10.98, 10.98].forEach((x, i) => {
     const sign = addMesh(new THREE.PlaneGeometry(1.6, 0.8),
-                         new THREE.MeshBasicMaterial({ color: 0xdd2200, side: THREE.DoubleSide }),
+                         new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide }),
                          x, 4, 0);
     sign.rotation.y = i === 0 ? Math.PI / 2 : -Math.PI / 2;
   });
 
-  // Floor edge perimeter strip (yellow)
-  const stripM = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  // Floor edge perimeter strip (safety yellow)
+  const stripM = new THREE.MeshBasicMaterial({ color: 0xeab308 });
   for (const [x, z, rY] of [
     [0, -10.5, 0], [0, 10.5, Math.PI],
     [-10.5, 0, Math.PI / 2], [10.5, 0, -Math.PI / 2]
@@ -197,8 +201,8 @@ function buildEquipment() {
 
 // ─── Test Bench ──────────────────────────────────────────────────
 function buildTestBench() {
-  const bm = mat(0x1e2d3f);
-  const lm = mat(0x14202e);
+  const bm = mat(0x64748b);
+  const lm = mat(0x475569);
 
   // Top surface
   const top = addMesh(new THREE.BoxGeometry(10, 0.12, 2.8), bm, 0, 1.44, -0.6);
@@ -210,16 +214,16 @@ function buildTestBench() {
   });
 
   // Lower shelf
-  addMesh(new THREE.BoxGeometry(10, 0.08, 2.8), mat(0x18263a), 0, 0.5, -0.6);
+  addMesh(new THREE.BoxGeometry(10, 0.08, 2.8), mat(0x94a3b8), 0, 0.5, -0.6);
 
   // Rubber insulation mat (green)
   addMesh(new THREE.BoxGeometry(9.8, 0.025, 2.6),
-          new THREE.MeshPhongMaterial({ color: 0x1a4a1a, shininess: 60 }),
+          new THREE.MeshPhongMaterial({ color: 0x22773d, shininess: 45 }),
           0, 1.52, -0.6);
 
   // Front lip (metal trim)
   addMesh(new THREE.BoxGeometry(10, 0.04, 0.05),
-          new THREE.MeshPhongMaterial({ color: 0x556677, shininess: 120 }),
+          new THREE.MeshPhongMaterial({ color: 0x94a3b8, shininess: 120 }),
           0, 1.5, 0.74);
 }
 
@@ -234,18 +238,18 @@ function buildArrester() {
   grp.name = 'arrester';
 
   const isPolymer = document.getElementById('aType').value === 'polymer';
-  const bodyColor = isPolymer ? 0x9b7a52 : 0xddd8cc;
-  const shininess = isPolymer ? 18 : 85;
+  const bodyColor = isPolymer ? 0x8b6b47 : 0xd6cbb8;
+  const shininess = isPolymer ? 20 : 65;
 
   const bodyM = new THREE.MeshPhongMaterial({
     color: bodyColor, shininess,
-    specular: isPolymer ? 0x111111 : 0x444444,
+    specular: isPolymer ? 0x111111 : 0x333333,
   });
   const metalM = new THREE.MeshPhongMaterial({
-    color: 0xc0c0c0, shininess: 220, specular: 0x999999,
+    color: 0x94a3b8, shininess: 180, specular: 0x64748b,
   });
   const baseM = new THREE.MeshPhongMaterial({
-    color: 0x888888, shininess: 150,
+    color: 0x64748b, shininess: 120,
   });
 
   const SHEDS   = 14;
@@ -462,24 +466,24 @@ function buildCables() {
 
 // ─── Control desk (back of room) ─────────────────────────────────
 function buildControlDesk() {
-  const deskM = mat(0x1a2535);
+  const deskM = mat(0x64748b);
   const top = addMesh(new THREE.BoxGeometry(5.5, 0.1, 1.5), deskM, 0, 1.0, 7.5);
   top.receiveShadow = true;
 
   [[-2.3, 0.5, 6.9], [2.3, 0.5, 6.9], [-2.3, 0.5, 8.1], [2.3, 0.5, 8.1]].forEach(p => {
-    addMesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), deskM.clone(), ...p);
+    addMesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), mat(0x475569), ...p);
   });
 
   // Monitor on desk
   addMesh(new THREE.BoxGeometry(1.6, 0.03, 0.4),   deskM.clone(), 0, 1.07, 7.4);
   addMesh(new THREE.BoxGeometry(1.4, 0.95, 0.055),
-          new THREE.MeshPhongMaterial({ color: 0x0d1a0d, shininess: 60 }), 0, 1.63, 7.14).rotation.x = 0.14;
+          new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 60 }), 0, 1.63, 7.14).rotation.x = 0.14;
   addMesh(new THREE.PlaneGeometry(1.2, 0.8),
-          new THREE.MeshBasicMaterial({ color: 0x003311 }), 0, 1.63, 7.12).rotation.x = 0.14;
+          new THREE.MeshBasicMaterial({ color: 0x0284c7 }), 0, 1.63, 7.12).rotation.x = 0.14;
 
   // Keyboard
   addMesh(new THREE.BoxGeometry(1.1, 0.03, 0.35),
-          new THREE.MeshPhongMaterial({ color: 0x222222, shininess: 50 }), 0, 1.07, 7.75);
+          new THREE.MeshPhongMaterial({ color: 0x334155, shininess: 50 }), 0, 1.07, 7.75);
 }
 
 // ─── Safety Barrier ──────────────────────────────────────────────
@@ -547,7 +551,7 @@ function spawnBolt() {
     z += (Math.random() - 0.5) * 0.18;
     pts.push(new THREE.Vector3(x, startY - (startY - endY) * (i / 12), z));
   }
-  const col = Math.random() > 0.4 ? 0x44aaff : 0xffffff;
+  const col = Math.random() > 0.35 ? 0x0066ff : 0x7c3aed;
   mkLightningLine(pts, col);
 
   // Occasional secondary branch
@@ -559,7 +563,7 @@ function spawnBolt() {
       bz += (Math.random() - 0.5) * 0.2;
       branch.push(new THREE.Vector3(bx, pts[3].y - i * 0.4, bz));
     }
-    mkLightningLine(branch, 0x88ccff);
+    mkLightningLine(branch, 0x0284c7);
   }
 }
 
@@ -789,13 +793,13 @@ function renderChart() {
       datasets: [{
         label: 'Residual Voltage Vᵣ (kV)',
         data: sorted.map(o => o.vr),
-        borderColor:     '#00d4ff',
-        backgroundColor: 'rgba(0,212,255,0.07)',
-        pointBackgroundColor: '#00ff99',
-        pointBorderColor:     '#00d4ff',
+        borderColor:     '#0284c7',
+        backgroundColor: 'rgba(2,132,199,0.12)',
+        pointBackgroundColor: '#059669',
+        pointBorderColor:     '#0284c7',
         pointRadius: 5,
         pointHoverRadius: 7,
-        borderWidth: 2,
+        borderWidth: 2.5,
         tension: 0.4,
         fill: true,
       }],
@@ -804,23 +808,23 @@ function renderChart() {
       responsive: true,
       animation: { duration: 600 },
       plugins: {
-        legend: { labels: { color: '#8aabcc', font: { size: 10 } } },
+        legend: { labels: { color: '#1e293b', font: { size: 10.5, weight: 'bold' } } },
         tooltip: {
-          backgroundColor: 'rgba(5,15,30,0.9)',
-          titleColor: '#00d4ff',
-          bodyColor:  '#ccdde8',
+          backgroundColor: 'rgba(15,23,42,0.92)',
+          titleColor: '#38bdf8',
+          bodyColor:  '#f8fafc',
         },
       },
       scales: {
         x: {
-          ticks: { color: '#4a6680', font: { size: 9 } },
-          grid:  { color: '#18293f' },
-          title: { display: true, text: 'Discharge Current (kA)', color: '#5a7a99', font: { size: 10 } },
+          ticks: { color: '#475569', font: { size: 9.5 } },
+          grid:  { color: '#e2e8f0' },
+          title: { display: true, text: 'Discharge Current (kA)', color: '#334155', font: { size: 10, weight: 'bold' } },
         },
         y: {
-          ticks: { color: '#4a6680', font: { size: 9 } },
-          grid:  { color: '#18293f' },
-          title: { display: true, text: 'Residual Voltage (kV)', color: '#5a7a99', font: { size: 10 } },
+          ticks: { color: '#475569', font: { size: 9.5 } },
+          grid:  { color: '#e2e8f0' },
+          title: { display: true, text: 'Residual Voltage (kV)', color: '#334155', font: { size: 10, weight: 'bold' } },
         },
       },
     },
