@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Theory — EV Charging Station Scheduling &amp; Grid Loading Optimization</title>
+  <link rel="stylesheet" href="./assets/css/vlabs-style.css">
+</head>
+<body class="vlabs-page">
+  <header class="vlabs-header">
+    <a href="index.html" class="navbar-brand">
+      <svg class="vlabs-logo-svg" viewBox="0 0 185 46" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="4" width="38" height="38" rx="8" fill="#2c99ce"/>
+        <path d="M12 25 L19 11 L26 25 M15 20 H23" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="31" cy="14" r="3.5" fill="#ff6600"/>
+        <path d="M10 33 Q21 28 32 33" stroke="#ff6600" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <text x="48" y="23" font-family="Raleway, sans-serif" font-size="16" font-weight="800" fill="#2c99ce">Virtual Labs</text>
+        <text x="48" y="37" font-family="Open Sans, sans-serif" font-size="10.5" font-weight="600" fill="#ff6600">Smart Grid &amp; EV Systems</text>
+      </svg>
+    </a>
+    <h1 class="vlabs-lab-name">Smart Grid &amp; EV Power Systems Lab</h1>
+    <a href="simulation.html" class="v-button">Launch Simulation</a>
+  </header>
+
+  <div class="vlabs-layout-row">
+    <aside class="sidebar">
+      <nav class="nav-menu">
+        <a href="index.html">Aim</a>
+        <a href="theory.html" class="current-item">Theory</a>
+        <a href="pretest.html">Pretest</a>
+        <a href="procedure.html">Procedure</a>
+        <a href="simulation.html">Simulation</a>
+        <a href="posttest.html">Posttest</a>
+        <a href="references.html">References</a>
+        <a href="feedback.html">Feedback</a>
+      </nav>
+    </aside>
+
+    <main class="vlabs-page-content">
+      <div class="breadcrumbs"><a href="index.html">Smart Grid Lab</a> &gt; <span>Theory</span></div>
+      <h2>Theory &amp; Mathematical Formulation</h2>
+
+      <h3>1. Distribution Feeder &amp; Transformer Loading Model</h3>
+      <p>
+        A distribution substation transformer of effective active power rating <em>S</em><sub>max</sub> (kW) serves both conventional residential/commercial base load <em>L</em><sub>base</sub>(<em>t</em>) and an EV charging station fleet of <em>N</em> vehicles over hourly intervals <em>t</em> &isin; {0, 1, ..., 23}. With optional local rooftop Solar PV generation <em>P</em><sub>PV</sub>(<em>t</em>) and stationary Battery Energy Storage dispatch <em>P</em><sub>BESS</sub>(<em>t</em>) (positive when discharging), the net grid load is:
+      </p>
+      <div class="formula-box">
+        L<sub>total</sub>(t) = L<sub>base</sub>(t) + &Sigma;<sub>i=1..N</sub> p<sub>i,t</sub> &minus; P<sub>PV</sub>(t) &minus; P<sub>BESS</sub>(t)
+      </div>
+
+      <h3>2. EV Charging Constraints</h3>
+      <p>
+        Each vehicle <em>i</em> arrives at hour <em>a<sub>i</sub></em>, departs at hour <em>d<sub>i</sub></em>, and requires energy <em>E<sub>i</sub></em> (kWh) subject to the charger power limit <em>P</em><sub>max</sub>:
+      </p>
+      <div class="formula-box">
+        0 &le; p<sub>i,t</sub> &le; P<sub>max</sub> &forall; t &isin; [a<sub>i</sub>, d<sub>i</sub>), &nbsp;&nbsp; p<sub>i,t</sub> = 0 otherwise<br>
+        &Sigma;<sub>t=0..23</sub> p<sub>i,t</sub> &middot; &Delta;t = E<sub>i</sub>, &nbsp;&nbsp; L<sub>total</sub>(t) &le; S<sub>max</sub>
+      </div>
+
+      <h3>3. Scheduling Strategies</h3>
+      <ul>
+        <li><strong>Uncoordinated (Dumb) Charging:</strong> Every EV charges at full rate <em>P</em><sub>max</sub> immediately upon arrival. Because commuter arrivals peak around 17:00–20:00, EV demand stacks on top of the evening residential peak, causing transformer overloading (&gt;100% rating) and voltage sag.</li>
+        <li><strong>Time-of-Use (TOU) Tariff Scheduling:</strong> EVs shift charging to the lowest-tariff hours. While electricity cost drops, synchronous switching at the start of the off-peak window (e.g., 22:00) can produce a secondary <em>rebound peak</em>.</li>
+        <li><strong>Valley-Filling Optimization:</strong> Minimizes load variance by solving the convex quadratic problem:
+          <div class="formula-box">
+            min<sub>p</sub> &Sigma;<sub>t=0..23</sub> ( L<sub>base</sub>(t) &minus; P<sub>PV</sub>(t) + &Sigma;<sub>i=1..N</sub> p<sub>i,t</sub> )<sup>2</sup>
+          </div>
+          Using iterative Gauss-Seidel water-filling, each EV spreads its charging across the deepest valleys of the net load curve, maximizing the <strong>Load Factor</strong> (<em>P</em><sub>avg</sub> / <em>P</em><sub>peak</sub>) and minimizing feeder losses (proportional to <em>I</em><sup>2</sup><em>R</em>).
+        </li>
+        <li><strong>Peak-Shaving + PV/BESS Dispatch:</strong> Combines valley-filling with solar PV self-consumption during midday and BESS discharge during residual evening peaks, keeping transformer loading within safe thermal limits (&lt;85%).</li>
+      </ul>
+
+      <h3>4. Grid Performance Indicators</h3>
+      <ul>
+        <li><strong>Load Factor (LF):</strong> P<sub>avg</sub> / P<sub>peak</sub> (closer to 1.0 indicates flatter, more efficient asset utilization).</li>
+        <li><strong>Peak-to-Average Ratio (PAR):</strong> P<sub>peak</sub> / P<sub>avg</sub> = 1 / LF.</li>
+        <li><strong>Bus Voltage (p.u.):</strong> Approximated via linear feeder drop V<sub>pu</sub>(t) = 1.02 &minus; 0.065 &middot; (L<sub>total</sub>(t) / S<sub>max</sub>); values below 0.95 p.u. violate statutory voltage limits.</li>
+      </ul>
+    </main>
+  </div>
+
+  <footer class="vlabs-footer">
+    Virtual Labs — Smart Grid &amp; Electric Vehicle Charging Optimization Simulator
+  </footer>
+</body>
+</html>

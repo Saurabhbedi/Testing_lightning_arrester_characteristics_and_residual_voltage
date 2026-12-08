@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Posttest — EV Charging Station Scheduling &amp; Grid Loading Optimization</title>
+  <link rel="stylesheet" href="./assets/css/vlabs-style.css">
+</head>
+<body class="vlabs-page">
+  <header class="vlabs-header">
+    <a href="index.html" class="navbar-brand">
+      <svg class="vlabs-logo-svg" viewBox="0 0 185 46" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="4" width="38" height="38" rx="8" fill="#2c99ce"/>
+        <path d="M12 25 L19 11 L26 25 M15 20 H23" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="31" cy="14" r="3.5" fill="#ff6600"/>
+        <path d="M10 33 Q21 28 32 33" stroke="#ff6600" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <text x="48" y="23" font-family="Raleway, sans-serif" font-size="16" font-weight="800" fill="#2c99ce">Virtual Labs</text>
+        <text x="48" y="37" font-family="Open Sans, sans-serif" font-size="10.5" font-weight="600" fill="#ff6600">Smart Grid &amp; EV Systems</text>
+      </svg>
+    </a>
+    <h1 class="vlabs-lab-name">Smart Grid &amp; EV Power Systems Lab</h1>
+    <a href="simulation.html" class="v-button">Launch Simulation</a>
+  </header>
+
+  <div class="vlabs-layout-row">
+    <aside class="sidebar">
+      <nav class="nav-menu">
+        <a href="index.html">Aim</a>
+        <a href="theory.html">Theory</a>
+        <a href="pretest.html">Pretest</a>
+        <a href="procedure.html">Procedure</a>
+        <a href="simulation.html">Simulation</a>
+        <a href="posttest.html" class="current-item">Posttest</a>
+        <a href="references.html">References</a>
+        <a href="feedback.html">Feedback</a>
+      </nav>
+    </aside>
+
+    <main class="vlabs-page-content">
+      <div class="breadcrumbs"><a href="index.html">Smart Grid Lab</a> &gt; <span>Posttest</span></div>
+      <h2>Posttest</h2>
+      <p>Evaluate your experimental findings after comparing all four scheduling strategies in the simulation.</p>
+
+      <form onsubmit="event.preventDefault(); gradeQuiz('posttest', {p1:'c', p2:'b', p3:'a', p4:'c'});">
+        <div class="quiz-card">
+          <p class="question">1. Compared to uncoordinated charging, how does quadratic valley-filling affect the Peak-to-Average Ratio (PAR) and Load Factor?</p>
+          <label><input type="radio" name="p1" value="a"> A. Increases PAR and decreases Load Factor</label>
+          <label><input type="radio" name="p1" value="b"> B. Leaves both unchanged</label>
+          <label><input type="radio" name="p1" value="c"> C. Decreases PAR and increases Load Factor</label>
+          <label><input type="radio" name="p1" value="d"> D. Sets Load Factor to zero</label>
+          <div id="p1-fb" class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-card">
+          <p class="question">2. In the simulation, if Transformer Capacity S<sub>max</sub> is reduced below total base + EV energy capacity, what trade-off appears?</p>
+          <label><input type="radio" name="p2" value="a"> A. Solar PV generation increases automatically</label>
+          <label><input type="radio" name="p2" value="b"> B. Either transformer overload occurs (uncoordinated) or some EV energy remains unserved (capacity-constrained)</label>
+          <label><input type="radio" name="p2" value="c"> C. Base load becomes negative</label>
+          <label><input type="radio" name="p2" value="d"> D. Feeder voltage rises above 1.20 p.u.</label>
+          <div id="p2-fb" class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-card">
+          <p class="question">3. How does adding rooftop Solar PV shift optimal EV charging when daytime workplace EVs are present?</p>
+          <label><input type="radio" name="p3" value="a"> A. Schedules daytime EV charging around 10:00–15:00 to absorb low-cost solar surplus</label>
+          <label><input type="radio" name="p3" value="b"> B. Forces all EVs to charge strictly at 20:00</label>
+          <label><input type="radio" name="p3" value="c"> C. Disconnects the main grid breaker permanently</label>
+          <label><input type="radio" name="p3" value="d"> D. Doubles the evening peak load</label>
+          <div id="p3-fb" class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-card">
+          <p class="question">4. What is the primary role of BESS in Mode 4 (Peak-Shaving + PV/BESS Dispatch)?</p>
+          <label><input type="radio" name="p4" value="a"> A. Increase peak tariff charges</label>
+          <label><input type="radio" name="p4" value="b"> B. Disable EV chargers during off-peak hours</label>
+          <label><input type="radio" name="p4" value="c"> C. Store surplus/off-peak energy and discharge during evening peak hours to cap transformer loading</label>
+          <label><input type="radio" name="p4" value="d"> D. Bypass EV SoC deadlines</label>
+          <div id="p4-fb" class="quiz-feedback"></div>
+        </div>
+
+        <button type="submit" class="v-button">Submit Posttest</button>
+        <span id="posttest-score" style="margin-left:1rem; font-weight:700; color:#2c99ce;"></span>
+      </form>
+    </main>
+  </div>
+
+  <footer class="vlabs-footer">
+    Virtual Labs — Smart Grid &amp; Electric Vehicle Charging Optimization Simulator
+  </footer>
+  <script src="./assets/js/nav.js"></script>
+</body>
+</html>

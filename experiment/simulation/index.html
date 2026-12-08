@@ -1,151 +1,386 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Virtual Lab – Lightning Arrester Characteristics</title>
-  <link rel="stylesheet" href="./css/main.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulation — EV Charging Station Scheduling &amp; Grid Loading Optimization</title>
+  <link rel="stylesheet" href="./css/main.css">
 </head>
 <body>
-
-<!-- ========= HEADER ========= -->
-<header class="lab-header">
-  <div class="hdr-logo">⚡</div>
-  <div class="hdr-text">
-    <h1>Testing Lightning Arrester Characteristics &amp; Residual Voltage</h1>
-    <p>Electrical Engineering Virtual Laboratory &nbsp;|&nbsp; Rajkiya Engineering College Banda &nbsp;|&nbsp; Developer: Saurabh Bedi</p>
+  <!-- Open Procedure Floating Button (IITK VLab format) -->
+  <div class="procedure-button">
+    <button onmouseover="showPanel()" onmouseout="hidePanel()" onclick="togglePanel()">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20px" height="20px"
+        style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%);">
+        <path d="M5,7h14c1.1,0,2-0.9,2-2s-0.9-2-2-2H5C3.9,3,3,3.9,3,5S3.9,7,5,7z"/>
+        <path d="M19,10H5c-1.1,0-2,0.9-2,2s0.9,2,2,2h14c1.1,0,2-0.9,2-2S20.1,10,19,10z"/>
+        <path d="M19,17H5c-1.1,0-2,0.9-2,2s0.9,2,2,2h14c1.1,0,2-0.9,2-2S20.1,17,19,17z"/>
+      </svg>
+      Open Procedure
+    </button>
   </div>
-  <div class="hdr-badge">VIRTUAL LAB</div>
-</header>
 
-<!-- ========= MAIN LAYOUT ========= -->
-<div class="lab-wrap">
+  <!-- Sliding Procedure Side Panel -->
+  <div class="side-panel" id="side-panel">
+    <h2>EV Charging Station Scheduling &amp; Grid Optimization — Procedure</h2>
+    <ul>
+      <li>Ensure the <strong>Main Grid Feeder Breaker</strong> on the schematic is switched <strong>ON</strong>.</li>
+      <li>Choose a scheduling strategy from the <strong>Select Scheduling Mode</strong> dropdown:
+        <em>Uncoordinated</em>, <em>TOU Tariff</em>, <em>Valley-Filling Optimization</em>, or <em>Peak-Shaving + PV/BESS</em>.
+      </li>
+      <li>Adjust the fleet size (EVs), transformer thermal rating (kW), charger rating (kW), Solar PV (kWp), and BESS (kWh) using the sliders below the apparatus.</li>
+      <li>Use <strong>&lt;-- Prev Hr</strong>, <strong>Next Hr --&gt;</strong>, or <strong>Play 24h</strong> to observe hourly power flow, transformer loading needle deflection, bus voltage, and charging bay allocation.</li>
+      <li>Click any <strong>Breaker Switch</strong> on the SVG diagram to toggle Grid, Solar PV, BESS, or Smart OCPP control, and click any <strong>EV Bay (1–6)</strong> to inspect its schedule.</li>
+      <li>Click <strong>Record Observation</strong> after each mode to compare Peak Load, Load Factor, Overload Hours, and Total Cost in the Observation Table.</li>
+    </ul>
 
-  <!-- ── 3-D Scene ── -->
-  <div class="scene-col" id="sceneCol">
-    <canvas id="labCanvas"></canvas>
+    <h2>Key Equations</h2>
+    <ul>
+      <li><strong>Net Grid Load:</strong> L<sub>total</sub>(t) = L<sub>base</sub>(t) + &Sigma; p<sub>i,t</sub> &minus; P<sub>PV</sub>(t) &minus; P<sub>BESS</sub>(t)</li>
+      <li><strong>Valley-Filling Objective:</strong> min &Sigma;<sub>t=0..23</sub> (L<sub>total</sub>(t))<sup>2</sup></li>
+      <li><strong>Load Factor:</strong> LF = P<sub>avg</sub> / P<sub>peak</sub> (target &rarr; 1.0)</li>
+    </ul>
+  </div>
 
-    <div class="cam-tip">🖱&nbsp;Drag to orbit &nbsp;|&nbsp; Scroll to zoom &nbsp;|&nbsp; Use VIEW button for presets</div>
+  <!-- Crimson Title Banner -->
+  <div class="heading">
+    <h1>EV Charging Station Scheduling and Grid Loading Optimization</h1>
+  </div>
 
-    <!-- Digital measurement display (overlay on canvas) -->
-    <div class="digi-panel">
-      <div class="digi-title">⬛&nbsp;DIGITAL MEASUREMENT SYSTEM</div>
-      <div class="digi-row">
-        <div class="digi-cell">
-          <span class="digi-lbl">DISCHARGE CURRENT</span>
-          <span class="digi-val digi-ready" id="dI">-- kA</span>
+  <!-- Bordered Simulation Workspace -->
+  <div class="simulation">
+    <!-- Procedure / Algorithm Selector -->
+    <div class="mode-bar">
+      <label id="start" for="mode-select">
+        Select Scheduling Mode:
+        <select id="mode-select" onchange="onModeChange()">
+          <option value="uncoordinated" selected>1. Uncoordinated (Plug &amp; Charge)</option>
+          <option value="tou">2. Time-of-Use (TOU) Tariff Scheduling</option>
+          <option value="valley">3. Valley-Filling Optimization (Quadratic)</option>
+          <option value="peakshave">4. Peak-Shaving + Solar PV &amp; BESS Dispatch</option>
+        </select>
+      </label>
+      <span id="mode-badge" class="mode-badge">Active Hour: 18:00 (Peak Tariff)</span>
+    </div>
+
+    <!-- Apparatus SVG + Telemetry Panel -->
+    <div class="apparatus-grid">
+      <!-- Interactive Power Grid & EV Station SVG Schematic -->
+      <div class="svg-wrapper">
+        <svg id="grid-svg" viewBox="0 0 920 520" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="xfmrGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <linearGradient id="gaugeArc" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#16a34a"/>
+              <stop offset="55%" stop-color="#eab308"/>
+              <stop offset="100%" stop-color="#dc2626"/>
+            </linearGradient>
+            <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arrowGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+            </marker>
+            <marker id="arrowOrange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+            </marker>
+          </defs>
+
+          <!-- Background Frame -->
+          <rect x="6" y="6" width="908" height="508" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+
+          <!-- 11 kV Utility Grid Source -->
+          <g transform="translate(26, 36)">
+            <rect x="0" y="0" width="132" height="92" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+            <text x="66" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">11 kV UTILITY GRID</text>
+            <circle cx="66" cy="50" r="18" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+            <path d="M55 50 Q60 40 66 50 T77 50" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+            <text id="svg-grid-kw" x="66" y="83" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">0 kW</text>
+          </g>
+
+          <!-- Grid Feeder Line + Clickable Main Breaker -->
+          <line id="line-grid-xfmr" class="flow-line" x1="158" y1="82" x2="292" y2="82" stroke="#2563eb" stroke-width="4" marker-end="url(#arrowBlue)"/>
+          <g id="sw-grid" class="clickable-switch" onclick="toggleSwitch('grid')" transform="translate(194, 52)">
+            <rect class="sw-box" x="0" y="0" width="66" height="24" rx="5" fill="#16a34a" stroke="#0f172a" stroke-width="1.2"/>
+            <text id="sw-grid-txt" x="33" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">GRID ON</text>
+          </g>
+
+          <!-- Distribution Transformer (11kV / 415V) -->
+          <g transform="translate(296, 28)">
+            <rect x="0" y="0" width="144" height="108" rx="8" fill="url(#xfmrGrad)" stroke="#334155" stroke-width="2"/>
+            <text x="72" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">DISTRIBUTION XFMR</text>
+            <circle cx="54" cy="48" r="17" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+            <circle cx="88" cy="48" r="17" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+            <rect x="12" y="72" width="120" height="28" rx="4" fill="#0f172a"/>
+            <text id="svg-xfmr-cap" x="72" y="85" text-anchor="middle" font-size="10.5" font-weight="700" fill="#38bdf8">Cap: 400 kW</text>
+            <text id="svg-xfmr-temp" x="72" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#fde047">Temp: 48.2 °C</text>
+          </g>
+
+          <!-- Transformer Analog Loading Gauge (similar to Potentiometer Galvanometer Needle!) -->
+          <g transform="translate(520, 18)">
+            <rect x="0" y="0" width="210" height="128" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+            <text x="105" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">TRANSFORMER LOADING (%)</text>
+            <!-- Semicircle scale -->
+            <path d="M 35 102 A 70 70 0 0 1 175 102" fill="none" stroke="url(#gaugeArc)" stroke-width="11" stroke-linecap="round"/>
+            <text x="27" y="114" font-size="9.5" font-weight="700" fill="#15803d">0%</text>
+            <text x="98" y="34" font-size="9.5" font-weight="700" fill="#b45309">65%</text>
+            <text x="163" y="114" font-size="9.5" font-weight="700" fill="#b91c1c">130%</text>
+            <!-- Rotating Needle -->
+            <g id="load-needle" style="transform: rotate(-90deg); transform-origin: 105px 102px; transition: transform 0.35s ease;">
+              <polygon points="102,102 108,102 105,36" fill="#dc2626"/>
+            </g>
+            <circle cx="105" cy="102" r="6" fill="#0f172a"/>
+            <rect x="65" y="108" width="80" height="16" rx="4" fill="#0f172a"/>
+            <text id="svg-load-pct" x="105" y="119" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">0.0%</text>
+          </g>
+
+          <!-- Digital Bus Voltage & Hour Meter -->
+          <g transform="translate(746, 18)">
+            <rect x="0" y="0" width="150" height="128" rx="8" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <text x="75" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#94a3b8">FEEDER TELEMETRY</text>
+            <text x="14" y="45" font-size="11" font-weight="700" fill="#cbd5e1">Hour:</text>
+            <text id="svg-hour" x="136" y="45" text-anchor="end" font-size="13" font-weight="800" fill="#38bdf8">18:00</text>
+            <text x="14" y="68" font-size="11" font-weight="700" fill="#cbd5e1">Voltage:</text>
+            <text id="svg-vpu" x="136" y="68" text-anchor="end" font-size="13" font-weight="800" fill="#4ade80">0.98 p.u.</text>
+            <text x="14" y="91" font-size="11" font-weight="700" fill="#cbd5e1">Tariff:</text>
+            <text id="svg-tariff" x="136" y="91" text-anchor="end" font-size="12.5" font-weight="800" fill="#fbbf24">₹11.5/kWh</text>
+            <text x="14" y="114" font-size="11" font-weight="700" fill="#cbd5e1">Net EV:</text>
+            <text id="svg-ev-total" x="136" y="114" text-anchor="end" font-size="12.5" font-weight="800" fill="#f472b6">0 kW</text>
+          </g>
+
+          <!-- Line from Transformer down to 415V Main Busbar -->
+          <line id="line-xfmr-bus" class="flow-line" x1="368" y1="136" x2="368" y2="210" stroke="#2563eb" stroke-width="4.5" marker-end="url(#arrowBlue)"/>
+
+          <!-- 415 V AC Main Distribution Busbar -->
+          <rect x="60" y="212" width="800" height="12" rx="6" fill="#1e293b"/>
+          <text x="460" y="204" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">415 V AC STATION &amp; FEEDER BUSBAR</text>
+
+          <!-- Residential / Commercial Base Load Branch (Left) -->
+          <line id="line-bus-base" class="flow-line" x1="120" y1="224" x2="120" y2="290" stroke="#ea580c" stroke-width="3.5" marker-end="url(#arrowOrange)"/>
+          <g transform="translate(30, 294)">
+            <rect x="0" y="0" width="180" height="80" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+            <text x="90" y="22" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9a3412">NON-EV BASE LOAD</text>
+            <text x="90" y="40" text-anchor="middle" font-size="10.5" fill="#7c2d12">Residential &amp; Commercial</text>
+            <text id="svg-base-kw" x="90" y="64" text-anchor="middle" font-size="14" font-weight="800" fill="#c2410c">0 kW</text>
+          </g>
+
+          <!-- Solar PV Branch (Center-Left) -->
+          <line id="line-pv-bus" class="flow-line" x1="310" y1="290" x2="310" y2="226" stroke="#16a34a" stroke-width="3.5" marker-end="url(#arrowGreen)"/>
+          <g id="sw-pv" class="clickable-switch" onclick="toggleSwitch('pv')" transform="translate(277, 245)">
+            <rect class="sw-box" x="0" y="0" width="66" height="22" rx="5" fill="#16a34a" stroke="#0f172a" stroke-width="1.2"/>
+            <text id="sw-pv-txt" x="33" y="15" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">PV ON</text>
+          </g>
+          <g transform="translate(230, 294)">
+            <rect x="0" y="0" width="160" height="80" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+            <text x="80" y="22" text-anchor="middle" font-size="11.5" font-weight="800" fill="#166534">ROOFTOP SOLAR PV</text>
+            <text id="svg-pv-cap" x="80" y="40" text-anchor="middle" font-size="10.5" fill="#15803d">Installed: 60 kWp</text>
+            <text id="svg-pv-kw" x="80" y="64" text-anchor="middle" font-size="14" font-weight="800" fill="#15803d">0 kW</text>
+          </g>
+
+          <!-- BESS Battery Storage Branch (Center-Right) -->
+          <line id="line-bess-bus" class="flow-line" x1="500" y1="290" x2="500" y2="226" stroke="#16a34a" stroke-width="3.5" marker-end="url(#arrowGreen)"/>
+          <g id="sw-bess" class="clickable-switch" onclick="toggleSwitch('bess')" transform="translate(467, 245)">
+            <rect class="sw-box" x="0" y="0" width="66" height="22" rx="5" fill="#16a34a" stroke="#0f172a" stroke-width="1.2"/>
+            <text id="sw-bess-txt" x="33" y="15" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">BESS ON</text>
+          </g>
+          <g transform="translate(415, 294)">
+            <rect x="0" y="0" width="170" height="80" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
+            <text x="85" y="22" text-anchor="middle" font-size="11.5" font-weight="800" fill="#155e75">BESS STORAGE</text>
+            <text id="svg-bess-soc" x="85" y="40" text-anchor="middle" font-size="10.5" fill="#0e7490">SoC: 50% (80 kWh)</text>
+            <text id="svg-bess-kw" x="85" y="64" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0e7490">0 kW (Idle)</text>
+          </g>
+
+          <!-- Smart OCPP Controller Module (Right) -->
+          <g id="sw-ocpp" class="clickable-switch" onclick="toggleSwitch('ocpp')" transform="translate(615, 245)">
+            <rect class="sw-box" x="0" y="0" width="245" height="24" rx="5" fill="#2563eb" stroke="#0f172a" stroke-width="1.2"/>
+            <text id="sw-ocpp-txt" x="122.5" y="16" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">SMART OCPP SCHEDULER: ENABLED</text>
+          </g>
+          <line id="line-bus-ev" class="flow-line" x1="738" y1="224" x2="738" y2="294" stroke="#2563eb" stroke-width="4" marker-end="url(#arrowBlue)"/>
+
+          <!-- EV Charging Station Bays 1 to 6 (Bottom Row) -->
+          <rect x="610" y="294" width="280" height="80" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="750" y="316" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e3a8a">EV CHARGING STATION BUS</text>
+          <text id="svg-station-summary" x="750" y="337" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Active Bays: 0 / 6</text>
+          <text id="svg-fleet-summary" x="750" y="357" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Fleet Size: 12 EVs</text>
+
+          <!-- 6 Interactive Charging Bays -->
+          <g id="bays-container" transform="translate(26, 396)"></g>
+        </svg>
+        <div class="svg-hint">
+          Tip: Click <strong>GRID / PV / BESS / OCPP</strong> switches on the schematic to toggle components, or click any <strong>EV Bay (1–6)</strong> to inspect its charging window &amp; SoC.
         </div>
-        <div class="digi-cell">
-          <span class="digi-lbl">RESIDUAL VOLTAGE</span>
-          <span class="digi-val digi-ready" id="dV">-- kV</span>
+      </div>
+
+      <!-- Right Side: Live Telemetry & KPIs -->
+      <div class="telemetry-panel">
+        <h3>Live Grid &amp; Optimization Metrics</h3>
+        <div id="status-banner" class="status-banner safe">
+          Grid Status: Normal Operation
         </div>
-        <div class="digi-cell">
-          <span class="digi-lbl">PROTECTION LEVEL (BIL)</span>
-          <span class="digi-val digi-ready" id="dBIL">-- kV</span>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">24h Peak Load</div>
+            <div id="kpi-peak" class="kpi-val">0 kW</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Load Factor</div>
+            <div id="kpi-lf" class="kpi-val">0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Overload Hours</div>
+            <div id="kpi-overload" class="kpi-val">0 hrs</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total EV Cost</div>
+            <div id="kpi-cost" class="kpi-val">₹0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Min Bus Voltage</div>
+            <div id="kpi-vmin" class="kpi-val">1.00 p.u.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Unserved Energy</div>
+            <div id="kpi-unmet" class="kpi-val">0 kWh</div>
+          </div>
         </div>
-        <div class="digi-cell">
-          <span class="digi-lbl">TEST STATUS</span>
-          <span class="digi-val digi-ready" id="dStat">READY</span>
+
+        <div class="bay-inspector" id="bay-inspector">
+          <strong>Selected Bay / Fleet Inspector</strong><br>
+          Click any charging bay (Bay 1–6) on the schematic to inspect its assigned EV(s), arrival/departure deadline, energy target, and current power allocation.
         </div>
+      </div>
+    </div>
+
+    <!-- Bottom Control Deck (IITK Style) -->
+    <div class="bottom">
+      <div class="time-controls">
+        <button class="ctrl-btn" onclick="prevHour()">&lt;-- Prev Hr</button>
+        <button class="ctrl-btn primary" id="btn-play" onclick="togglePlay()">Play 24h</button>
+        <button class="ctrl-btn" onclick="nextHour()">Next Hr --&gt;</button>
+        <div class="hour-scrubber">
+          <span>Hour:</span>
+          <input type="range" id="hour-slider" min="0" max="23" step="1" value="18" oninput="setHour(this.value)">
+          <span id="hour-display">18:00</span>
+        </div>
+        <button class="ctrl-btn success" onclick="recordObservation()">Record Observation</button>
+        <button class="ctrl-btn secondary" onclick="randomizeFleet()">New EV Fleet</button>
+        <button class="ctrl-btn secondary" onclick="resetDefaults()">Reset</button>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="slider-box">
+          <label for="sl-evs"><span>EV Fleet Size (Vehicles)</span><span id="val-evs">12 EVs</span></label>
+          <input type="range" id="sl-evs" min="4" max="18" step="1" value="12" oninput="onParamChange()">
+        </div>
+        <div class="slider-box">
+          <label for="sl-xfmr"><span>Transformer Limit (S<sub>max</sub>)</span><span id="val-xfmr">400 kW</span></label>
+          <input type="range" id="sl-xfmr" min="250" max="700" step="25" value="400" oninput="onParamChange()">
+        </div>
+        <div class="slider-box">
+          <label for="sl-charger"><span>Charger Power Rating</span><span id="val-charger">22 kW</span></label>
+          <select id="sl-charger" onchange="onParamChange()">
+            <option value="7.4">7.4 kW (Level 2 AC)</option>
+            <option value="11">11 kW (3-Phase AC)</option>
+            <option value="22" selected>22 kW (Fast AC)</option>
+            <option value="50">50 kW (DC Fast)</option>
+          </select>
+        </div>
+        <div class="slider-box">
+          <label for="sl-pv"><span>Solar PV Capacity</span><span id="val-pv">60 kWp</span></label>
+          <input type="range" id="sl-pv" min="0" max="150" step="10" value="60" oninput="onParamChange()">
+        </div>
+        <div class="slider-box">
+          <label for="sl-bess"><span>BESS Storage Capacity</span><span id="val-bess">80 kWh</span></label>
+          <input type="range" id="sl-bess" min="0" max="200" step="20" value="80" oninput="onParamChange()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Live 24-Hour Load Curve & EV Schedule Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>
+          <span>24-Hour Grid Load Profile &amp; Transformer Limit</span>
+          <span style="font-size:0.78rem; color:#64748b;" id="chart-peak-note"></span>
+        </h3>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#94a3b8;"></span>Base Load</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#2563eb;"></span>Total Net Load (Base + EV - PV/BESS)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#16a34a;"></span>Solar PV Gen</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#dc2626;"></span>Transformer Limit</span>
+        </div>
+        <canvas id="load-chart" width="660" height="270"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <h3>
+          <span>EV Fleet Charging Schedule (kW per Bay / Slot)</span>
+          <span style="font-size:0.78rem; color:#64748b;">Off-Peak: 00–06 &amp; 22–24 | Peak: 17–22</span>
+        </h3>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#e2e8f0;"></span>Parked / Idle</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Charging (Low Power)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#1d4ed8;"></span>Charging (High Power)</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#f97316;"></span>Current Hour</span>
+        </div>
+        <canvas id="schedule-chart" width="540" height="270"></canvas>
+      </div>
+    </div>
+
+    <!-- Observation Table (Standard Virtual Labs Record Table) -->
+    <div class="obs-section">
+      <div class="obs-header">
+        <h3>Observation Table — Comparative Grid Performance</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="ctrl-btn success" onclick="recordObservation()">+ Record Current Trial</button>
+          <button class="ctrl-btn secondary" onclick="exportCSV()">Export CSV</button>
+          <button class="ctrl-btn secondary" onclick="clearObservations()">Clear Table</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="obs-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Scheduling Strategy</th>
+              <th>EVs / Charger</th>
+              <th>S<sub>max</sub> (kW)</th>
+              <th>PV / BESS</th>
+              <th>Peak Load (kW)</th>
+              <th>Load Factor</th>
+              <th>PAR</th>
+              <th>Overload Hrs</th>
+              <th>Min Voltage</th>
+              <th>Total EV Cost</th>
+              <th>Unserved (kWh)</th>
+            </tr>
+          </thead>
+          <tbody id="obs-tbody">
+            <tr>
+              <td colspan="12" style="color:#64748b; padding:14px;">No observations recorded yet. Run a scheduling mode and click <strong>Record Observation</strong>.</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <!-- ── Control / Results Panel ── -->
-  <aside class="ctrl-col">
-
-    <!-- Control Panel -->
-    <section class="panel-sec">
-      <div class="sec-title">⚙&nbsp;CONTROL PANEL</div>
-
-      <div class="field">
-        <label>System Voltage</label>
-        <select id="sVolt">
-          <option value="11">11 kV</option>
-          <option value="33" selected>33 kV</option>
-          <option value="66">66 kV</option>
-          <option value="110">110 kV</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Arrester Type</label>
-        <select id="aType" onchange="rebuildArrester()">
-          <option value="porcelain" selected>Porcelain Housing (Class 1)</option>
-          <option value="polymer">Polymer Housing (Class 2)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Nominal Discharge Current</label>
-        <select id="iDisc">
-          <option value="1">1 kA</option>
-          <option value="2.5">2.5 kA</option>
-          <option value="5">5 kA</option>
-          <option value="10" selected>10 kA</option>
-          <option value="20">20 kA</option>
-          <option value="40">40 kA</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Impulse Waveform</label>
-        <select id="iWave">
-          <option value="8/20" selected>8/20 μs (IEC Standard)</option>
-          <option value="4/10">4/10 μs (High Current)</option>
-          <option value="30/60">30/60 μs (Long Duration)</option>
-        </select>
-      </div>
-
-      <div id="statusBar" class="status-bar sb-ready">● READY TO TEST</div>
-
-      <div class="btn-grid">
-        <button class="btn btn-run" id="bRun"  onclick="runTest()">▶ RUN TEST</button>
-        <button class="btn btn-add" id="bAdd"  onclick="addObs()" disabled>➕ ADD</button>
-        <button class="btn btn-view"           onclick="cycleView()">👁 VIEW</button>
-        <button class="btn btn-reset"          onclick="resetAll()">↺ RESET</button>
-        <button class="btn btn-print"          onclick="printReport()">🖨 PRINT REPORT</button>
-      </div>
-    </section>
-
-    <!-- Observation Table -->
-    <section class="panel-sec">
-      <div class="sec-title">📋 OBSERVATION TABLE</div>
-      <div class="tbl-wrap">
-        <table id="obsTable">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Vₛ (kV)</th>
-              <th>I (kA)</th>
-              <th>Vᵣ (kV)</th>
-              <th>BIL (kV)</th>
-              <th>Waveform</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody id="obsBody">
-            <tr class="no-data"><td colspan="7">No observations yet. Run a test first.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- V-I Characteristic Curve -->
-    <section class="panel-sec chart-sec">
-      <div class="sec-title">📈 V-I CHARACTERISTIC CURVE</div>
-      <canvas id="viChart"></canvas>
-    </section>
-
-  </aside>
-</div>
-
-<!-- Hidden Print Page -->
-<div id="printPage" class="print-page"></div>
-
-<!-- Libraries -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-<script src="./js/main.js"></script>
+  <script src="./js/main.js"></script>
+  <script>
+    function showPanel() {
+      document.getElementById("side-panel").style.right = "0px";
+    }
+    function hidePanel() {
+      document.getElementById("side-panel").style.right = "-760px";
+    }
+    function togglePanel() {
+      const panel = document.getElementById("side-panel");
+      panel.style.right = (panel.style.right === "0px") ? "-760px" : "0px";
+    }
+  </script>
 </body>
 </html>
