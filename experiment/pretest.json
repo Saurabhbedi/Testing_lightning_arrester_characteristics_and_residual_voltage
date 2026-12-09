@@ -85,6 +85,91 @@
       },
       "correctAnswer": "b",
       "difficulty": "beginner"
+    },
+    {
+      "question": "How is a Lightning Arrester physically connected relative to the power transformer it protects?",
+      "answers": {
+        "a": "In series with the transmission line",
+        "b": "In parallel (shunt) between the phase conductor and earth, close to the transformer",
+        "c": "Between two neutral points only",
+        "d": "Inside the transformer secondary winding"
+      },
+      "explanations": {
+        "a": "Series connection would carry continuous load current and fail to divert surges to ground.",
+        "b": "Correct! A surge arrester is always connected in shunt (parallel) between the line terminal and ground close to the protected equipment.",
+        "c": "Neutral connection alone does not protect phase-to-ground insulation.",
+        "d": "Arresters are external protective devices."
+      },
+      "correctAnswer": "b",
+      "difficulty": "beginner"
+    },
+    {
+      "question": "Under normal power-frequency operating voltage (MCOV), how does a ZnO lightning arrester behave?",
+      "answers": {
+        "a": "It draws several kiloamperes of current continuously",
+        "b": "It acts like a short circuit to ground",
+        "c": "It exhibits very high impedance, passing only microamperes/milliamperes of leakage current",
+        "d": "It opens a mechanical air gap"
+      },
+      "explanations": {
+        "a": "Kiloampere conduction occurs only during transient overvoltage surges.",
+        "b": "A short circuit would trip the line immediately.",
+        "c": "Correct! ZnO varistors remain in a high-resistance insulating state at normal MCOV.",
+        "d": "Modern ZnO arresters are gapless."
+      },
+      "correctAnswer": "c",
+      "difficulty": "beginner"
+    },
+    {
+      "question": "What is the purpose of the multiple external sheds (skirts) on porcelain or polymer arrester housings?",
+      "answers": {
+        "a": "To increase mechanical weight",
+        "b": "To increase creepage distance and prevent external surface flashover in rain/pollution",
+        "c": "To increase inductance of the arrester",
+        "d": "To generate magnetic flux"
+      },
+      "explanations": {
+        "a": "Weight reduction is actually preferred, especially in polymer housings.",
+        "b": "Correct! Weather sheds elongate the surface leakage (creepage) path to prevent wet or polluted surface flashover.",
+        "c": "Minimal inductance is desired in surge arresters.",
+        "d": "Arresters do not operate on magnetic flux."
+      },
+      "correctAnswer": "b",
+      "difficulty": "intermediate"
+    },
+    {
+      "question": "What does MCOV stand for in lightning arrester ratings?",
+      "answers": {
+        "a": "Maximum Continuous Operating Voltage",
+        "b": "Minimum Critical Overvoltage",
+        "c": "Mean Current Output Value",
+        "d": "Metal Core Open Voltage"
+      },
+      "explanations": {
+        "a": "Correct! MCOV is the Maximum Continuous Operating Voltage (rms) that may be applied continuously across the arrester terminals.",
+        "b": "Incorrect term.",
+        "c": "Incorrect term.",
+        "d": "Incorrect term."
+      },
+      "correctAnswer": "a",
+      "difficulty": "intermediate"
+    },
+    {
+      "question": "Which component in a high-voltage impulse test bay safely scales kilovolt surge voltages down to measurable levels?",
+      "answers": {
+        "a": "Shunt Capacitor Bank",
+        "b": "Capacitive / Damped Capacitive Voltage Divider",
+        "c": "Buchholz Relay",
+        "d": "Current Limiting Reactor"
+      },
+      "explanations": {
+        "a": "A shunt bank corrects power factor.",
+        "b": "Correct! A high-voltage capacitive voltage divider steps down fast kV impulses proportionally for the oscilloscope.",
+        "c": "Buchholz relays detect internal oil-transformer gas faults.",
+        "d": "Reactors limit short-circuit fault currents."
+      },
+      "correctAnswer": "b",
+      "difficulty": "intermediate"
     }
   ]
 }

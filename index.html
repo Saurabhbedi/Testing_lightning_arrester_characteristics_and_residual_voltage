@@ -405,9 +405,9 @@
       border: 1px solid #cbd5e1;
       border-radius: 0 0 8px 8px;
       overflow: hidden;
-      background: #eef2f6;
-      height: calc(100vh - 235px);
-      min-height: 620px;
+      background: #faf7f0;
+      height: calc(100vh - 205px);
+      min-height: 680px;
     }
     .sim-frame {
       width: 100%;
@@ -563,29 +563,83 @@
         <p class="vl-p">
           A Lightning Arrester (Surge Arrester) protects substation equipment such as power transformers and switchgear from transient
           overvoltages caused by lightning strikes and switching surges. Modern gapless surge arresters use sintered <strong>Zinc Oxide (ZnO)</strong>
-          varistor blocks whose current–voltage behavior follows a strongly non-linear power law:
+          varistor blocks made of conductive ZnO grains separated by thin doped grain boundaries (Schottky barriers). Their current–voltage behavior
+          follows a strongly non-linear power law:
         </p>
-        <div class="formula-box">I = k · V<sup>α</sup></div>
+        <div class="formula-box">I = k · V<sup>α</sup> &nbsp;&nbsp;&nbsp; (where α ≈ 20 to 50 for ZnO varistors)</div>
         <p class="vl-p">
-          where <strong>I</strong> is the surge discharge current (kA), <strong>V</strong> is the terminal voltage across the arrester (kV),
-          <strong>k</strong> is a ceramic geometry constant, and <strong>α</strong> is the non-linearity exponent (typically 20 to 50 for ZnO blocks).
-          Under normal system voltage, the arrester conducts only microamperes of leakage current. When a high-voltage surge arrives, its impedance
-          collapses instantaneously, diverting kiloamperes safely to ground while clamping the terminal voltage to a safe <strong>Residual Voltage (V<sub>r</sub>)</strong>.
+          Under normal system operating voltage (<strong>MCOV</strong>), the arrester exhibits ultra-high impedance (&gt; 1 MΩ), passing only microamperes
+          of leakage current. When a high-voltage lightning surge arrives, its impedance collapses within nanoseconds, diverting kiloamperes safely to
+          earth while clamping the terminal voltage to a safe <strong>Residual Voltage (V<sub>r</sub>)</strong>.
         </p>
 
-        <h3 class="vl-h3">2. Residual Voltage &amp; Standard Impulse Waveforms (IEC 60099-4)</h3>
+        <h3 class="vl-h3">2. Equivalent High-Voltage Impulse Test Circuit</h3>
+        <p class="vl-p">
+          In a standard high-voltage test bay, an Impulse Current Generator discharges a controlled current surge through the arrester specimen (DUT)
+          to the copper grounding busbar, while a parallel Capacitive Voltage Divider steps down the terminal surge voltage for capture on a Digital Storage Oscilloscope.
+        </p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin:12px 0 18px; text-align:center;">
+          <svg viewBox="0 0 760 200" width="100%" style="max-width:740px; height:auto;">
+            <rect x="20" y="40" width="130" height="80" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <text x="85" y="75" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">Impulse Generator</text>
+            <text x="85" y="95" text-anchor="middle" font-size="11" fill="#78350f">(1 kA – 40 kA)</text>
+            <line x1="150" y1="60" x2="540" y2="60" stroke="#ea580c" stroke-width="3"/>
+            <text x="260" y="50" text-anchor="middle" font-size="11" font-weight="bold" fill="#c2410c">HV Bus / Surge Lead</text>
+            <!-- Arrester -->
+            <rect x="330" y="60" width="44" height="88" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+            <line x1="322" y1="78" x2="382" y2="78" stroke="#475569" stroke-width="3"/>
+            <line x1="322" y1="96" x2="382" y2="96" stroke="#475569" stroke-width="3"/>
+            <line x1="322" y1="114" x2="382" y2="114" stroke="#475569" stroke-width="3"/>
+            <line x1="322" y1="132" x2="382" y2="132" stroke="#475569" stroke-width="3"/>
+            <text x="352" y="167" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">Lightning Arrester (DUT)</text>
+            <!-- Voltage Divider -->
+            <rect x="520" y="60" width="40" height="88" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+            <line x1="526" y1="88" x2="554" y2="88" stroke="#991b1b" stroke-width="2"/>
+            <line x1="526" y1="115" x2="554" y2="115" stroke="#991b1b" stroke-width="2"/>
+            <text x="540" y="167" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">Voltage Divider</text>
+            <!-- Scope -->
+            <line x1="560" y1="115" x2="620" y2="115" stroke="#0284c7" stroke-width="2.5"/>
+            <rect x="620" y="72" width="120" height="70" rx="8" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+            <text x="680" y="102" text-anchor="middle" font-size="12" font-weight="bold" fill="#065f46">Oscilloscope</text>
+            <text x="680" y="120" text-anchor="middle" font-size="11" fill="#047857">&amp; Digital HUD</text>
+            <!-- Ground Bus -->
+            <line x1="85" y1="120" x2="85" y2="184" stroke="#16a34a" stroke-width="3"/>
+            <line x1="352" y1="148" x2="352" y2="184" stroke="#16a34a" stroke-width="3"/>
+            <line x1="540" y1="148" x2="540" y2="184" stroke="#16a34a" stroke-width="3"/>
+            <line x1="50" y1="184" x2="600" y2="184" stroke="#16a34a" stroke-width="4"/>
+            <text x="680" y="188" text-anchor="middle" font-size="12" font-weight="bold" fill="#15803d">Copper Earth Busbar</text>
+          </svg>
+        </div>
+
+        <h3 class="vl-h3">3. Porcelain (Class 1) vs. Polymer (Class 2) &amp; SiC vs. ZnO</h3>
+        <div class="info-grid">
+          <div class="info-card">
+            <h4>Porcelain Housing (Class 1)</h4>
+            <p>Glazed ceramic sheds providing high mechanical strength, thermal stability, and long outdoor durability.</p>
+          </div>
+          <div class="info-card">
+            <h4>Polymer Housing (Class 2)</h4>
+            <p>Silicone-rubber composite sheds offering lightweight mounting, hydrophobic pollution resistance, and shatter-proof safety.</p>
+          </div>
+          <div class="info-card">
+            <h4>Gapless ZnO vs. Older SiC</h4>
+            <p>ZnO eliminates series spark gaps, responds faster with higher α (20–50 vs. 4–6), and reduces follow-through power current.</p>
+          </div>
+        </div>
+
+        <h3 class="vl-h3">4. Residual Voltage &amp; Standard Impulse Waveforms (IEC 60099-4)</h3>
         <ul class="vl-ul">
           <li><strong>8/20 μs Waveform (IEC Standard):</strong> Standard lightning current impulse having 8 μs virtual front time and 20 μs time to half-value.</li>
           <li><strong>4/10 μs Waveform (High Current):</strong> Steep-front impulse wave producing approximately 10% higher residual voltage due to faster di/dt.</li>
           <li><strong>30/60 μs Waveform (Long Duration):</strong> Switching/long-duration surge producing lower residual voltage (~0.88× nominal).</li>
         </ul>
 
-        <h3 class="vl-h3">3. Insulation Coordination &amp; BIL Protection Margin</h3>
+        <h3 class="vl-h3">5. Insulation Coordination &amp; BIL Protection Margin</h3>
         <p class="vl-p">
           To guarantee safe protection of connected transformer insulation, the arrester's residual voltage must remain well below the system's
-          <strong>Basic Impulse Insulation Level (BIL)</strong>. The pass criterion requires at least a 20% safety margin:
+          <strong>Basic Impulse Insulation Level (BIL)</strong>. The pass criterion requires at least a 20% protective safety margin:
         </p>
-        <div class="formula-box">PASS Condition: &nbsp; V<sub>r</sub> &lt; 0.80 × BIL</div>
+        <div class="formula-box">PASS Condition: &nbsp; V<sub>r</sub> &lt; 0.80 × BIL &nbsp;&nbsp;|&nbsp;&nbsp; Protective Margin = BIL − V<sub>r</sub></div>
 
         <table class="vl-table">
           <thead>
@@ -622,20 +676,13 @@
       <section id="tab-procedure" class="section-panel">
         <h3 class="vl-h3">Step-by-Step Experimental Procedure</h3>
         <ol class="vl-ol">
-          <li><strong>Open the 3D Lab Room:</strong> Click on the <strong>Simulation</strong> tab in the left navigation menu to load the interactive 3D High-Voltage Test Bay.</li>
-          <li><strong>Explore the 3D Apparatus:</strong> Drag anywhere on the 3D room to orbit around the equipment and use the mouse scroll wheel to zoom. Click the <strong>VIEW</strong> button to cycle through 5 preset camera angles (3/4 View, Front, Right, Left, Top-Down).</li>
-          <li><strong>Select Experiment Parameters:</strong> On the right-hand Control Panel, choose:
-            <ul class="vl-ul" style="margin-top:6px;">
-              <li><strong>System Voltage:</strong> 11 kV, 33 kV, 66 kV, or 110 kV</li>
-              <li><strong>Arrester Type:</strong> Porcelain Housing (Class 1) or Polymer Housing (Class 2) — watch the 3D arrester model update live!</li>
-              <li><strong>Nominal Discharge Current:</strong> 1 kA, 2.5 kA, 5 kA, 10 kA, 20 kA, or 40 kA</li>
-              <li><strong>Impulse Waveform:</strong> 8/20 μs, 4/10 μs, or 30/60 μs</li>
-            </ul>
-          </li>
-          <li><strong>Run Impulse Surge Test:</strong> Click <strong>▶ RUN TEST</strong>. Observe the warning strobe light and high-voltage lightning discharge arc across the arrester specimen while the status displays <code>TESTING</code>.</li>
-          <li><strong>Read Digital Measurement System:</strong> After 3.6 seconds, inspect the live readings on the Digital Measurement System display: <em>Discharge Current (kA)</em>, <em>Residual Voltage (kV)</em>, <em>Protection Level (BIL)</em>, and <em>PASS/FAIL</em> status.</li>
-          <li><strong>Record Multiple Readings &amp; Plot V–I Curve:</strong> Click <strong>➕ ADD</strong> to save the reading to the <strong>Observation Table</strong>. Repeat tests for multiple currents (e.g., 1 kA, 5 kA, 10 kA, 20 kA, 40 kA) to plot the complete <strong>V–I Characteristic Curve</strong> on the same screen.</li>
-          <li><strong>Print or Reset:</strong> Click <strong>🖨 PRINT REPORT</strong> to print the observation table and V–I curve, or click <strong>↺ RESET</strong> to clear all readings and start a fresh experiment.</li>
+          <li><strong>Open the Simulation Tab:</strong> Click <strong>Simulation</strong> in the left menu to enter the interactive 3D High-Voltage Lab Room.</li>
+          <li><strong>Power On the Laboratory:</strong> Follow the on-screen <em>Instructions</em> box and click the <strong>POWER ON</strong> button in the top control bar to energize the test bay and digital meters.</li>
+          <li><strong>Hover &amp; Inspect Apparatus:</strong> Move your mouse pointer over any 3D equipment (HV Test Transformer, Impulse Generator, Lightning Arrester, Capacitive Voltage Divider, Digital Storage Oscilloscope, Grounding Busbar, Safety Barrier, Control Desk) to inspect its name and engineering function. Drag to orbit and scroll to zoom, or click <strong>👁 VIEW</strong> to cycle 5 preset angles.</li>
+          <li><strong>Configure Test Parameters:</strong> Set <strong>System Voltage</strong> (11–110 kV), <strong>Arrester Type</strong> (Porcelain Class 1 or Polymer Class 2), slide the <strong>Discharge Current</strong> selector (1 kA to 40 kA), and pick an <strong>Impulse Waveform</strong> (8/20 μs, 4/10 μs, or 30/60 μs).</li>
+          <li><strong>Run Impulse Surge Test:</strong> Click <strong>▶ RUN TEST</strong>. Watch the electric discharge arc across the arrester specimen and observe the live digital LCD displays for <em>Discharge Current (kA)</em>, <em>Residual Voltage (kV)</em>, <em>Protection Level (BIL)</em>, and <em>PASS/FAIL</em>.</li>
+          <li><strong>Record Multiple Readings &amp; Plot V–I Curve:</strong> Click <strong>➕ ADD</strong> to store the reading in the <strong>Observation Table</strong>. Repeat for multiple discharge currents (1, 2.5, 5, 10, 20, 40 kA) to plot the complete <strong>V–I Characteristic Curve</strong> on the same screen.</li>
+          <li><strong>Print or Reset:</strong> Click <strong>🖨 PRINT</strong> to print the observation table and V–I graph, or <strong>↺ RESET</strong> to start a fresh set of readings.</li>
         </ol>
       </section>
 
@@ -747,7 +794,7 @@
       }
     }
 
-    // ===== QUIZ DATA (Synced with pretest.json & posttest.json) =====
+    // ===== QUIZ DATA (10 Questions each, synced with pretest.json & posttest.json) =====
     const QUIZZES = {
       pre: [
         {
@@ -827,6 +874,86 @@
             b: "Correct! A high-bandwidth Digital Storage Oscilloscope records fast microsecond residual voltage and current impulses.",
             c: "Energy meters integrate kWh over long durations.",
             d: "A Megger measures static insulation resistance."
+          },
+          correctAnswer: "b"
+        },
+        {
+          question: "How is a Lightning Arrester physically connected relative to the power transformer it protects?",
+          answers: {
+            a: "In series with the transmission line",
+            b: "In parallel (shunt) between the phase conductor and earth, close to the transformer",
+            c: "Between two neutral points only",
+            d: "Inside the transformer secondary winding"
+          },
+          explanations: {
+            a: "Series connection would carry continuous load current and fail to divert surges to ground.",
+            b: "Correct! A surge arrester is always connected in shunt (parallel) between the line terminal and ground close to the protected equipment.",
+            c: "Neutral connection alone does not protect phase-to-ground insulation.",
+            d: "Arresters are external protective devices."
+          },
+          correctAnswer: "b"
+        },
+        {
+          question: "Under normal power-frequency operating voltage (MCOV), how does a ZnO lightning arrester behave?",
+          answers: {
+            a: "It draws several kiloamperes of current continuously",
+            b: "It acts like a short circuit to ground",
+            c: "It exhibits very high impedance, passing only microamperes of leakage current",
+            d: "It opens a mechanical air gap"
+          },
+          explanations: {
+            a: "Kiloampere conduction occurs only during transient overvoltage surges.",
+            b: "A short circuit would trip the line immediately.",
+            c: "Correct! ZnO varistors remain in a high-resistance insulating state at normal MCOV.",
+            d: "Modern ZnO arresters are gapless."
+          },
+          correctAnswer: "c"
+        },
+        {
+          question: "What is the purpose of the multiple external sheds (skirts) on porcelain or polymer arrester housings?",
+          answers: {
+            a: "To increase mechanical weight",
+            b: "To increase creepage distance and prevent external surface flashover in rain/pollution",
+            c: "To increase inductance of the arrester",
+            d: "To generate magnetic flux"
+          },
+          explanations: {
+            a: "Weight reduction is actually preferred, especially in polymer housings.",
+            b: "Correct! Weather sheds elongate the surface leakage (creepage) path to prevent wet or polluted surface flashover.",
+            c: "Minimal inductance is desired in surge arresters.",
+            d: "Arresters do not operate on magnetic flux."
+          },
+          correctAnswer: "b"
+        },
+        {
+          question: "What does MCOV stand for in lightning arrester ratings?",
+          answers: {
+            a: "Maximum Continuous Operating Voltage",
+            b: "Minimum Critical Overvoltage",
+            c: "Mean Current Output Value",
+            d: "Metal Core Open Voltage"
+          },
+          explanations: {
+            a: "Correct! MCOV is the Maximum Continuous Operating Voltage (rms) that may be applied continuously across the arrester terminals.",
+            b: "Incorrect term.",
+            c: "Incorrect term.",
+            d: "Incorrect term."
+          },
+          correctAnswer: "a"
+        },
+        {
+          question: "Which component in a high-voltage impulse test bay safely scales kilovolt surge voltages down to measurable levels?",
+          answers: {
+            a: "Shunt Capacitor Bank",
+            b: "Capacitive / Damped Capacitive Voltage Divider",
+            c: "Buchholz Relay",
+            d: "Current Limiting Reactor"
+          },
+          explanations: {
+            a: "A shunt bank corrects power factor.",
+            b: "Correct! A high-voltage capacitive voltage divider steps down fast kV impulses proportionally for the oscilloscope.",
+            c: "Buchholz relays detect internal oil-transformer gas faults.",
+            d: "Reactors limit short-circuit fault currents."
           },
           correctAnswer: "b"
         }
@@ -911,6 +1038,86 @@
             d: "ASTM D149 covers dielectric breakdown of solid insulating materials."
           },
           correctAnswer: "a"
+        },
+        {
+          question: "For a 110 kV system (BIL = 550 kV) tested at 10 kA (8/20 μs), nominal Vr is approximately 288 kV. What is the protective margin (BIL - Vr)?",
+          answers: {
+            a: "110 kV",
+            b: "262 kV",
+            c: "550 kV",
+            d: "838 kV"
+          },
+          explanations: {
+            a: "110 kV is the system rms voltage.",
+            b: "Correct! Protective margin = BIL - Vr = 550 - 288 = 262 kV (~47.6% margin above Vr).",
+            c: "550 kV is the total BIL.",
+            d: "Incorrect addition instead of subtraction."
+          },
+          correctAnswer: "b"
+        },
+        {
+          question: "What is a major advantage of Polymer Housing (Class 2) arresters over Porcelain Housing (Class 1) arresters in field installations?",
+          answers: {
+            a: "Heavier weight and brittle fracture behavior",
+            b: "Lighter weight, hydrophobic surface, and shatter-proof safety during internal failure",
+            c: "Zero residual voltage",
+            d: "No grounding required"
+          },
+          explanations: {
+            a: "Porcelain is heavier and brittle, not polymer.",
+            b: "Correct! Silicone polymer housings are lightweight, water-repellent (hydrophobic), and do not shatter explosively.",
+            c: "All ZnO arresters have a finite clamping residual voltage.",
+            d: "Proper grounding is mandatory for all arresters."
+          },
+          correctAnswer: "b"
+        },
+        {
+          question: "Why must the grounding lead connecting the arrester base to the copper earth busbar be kept as short and straight as possible?",
+          answers: {
+            a: "To save copper cost only",
+            b: "To minimize inductive voltage drop L·(di/dt) added to the total protective level",
+            c: "To increase resistance to ground",
+            d: "To make the arrester look neat"
+          },
+          explanations: {
+            a: "Inductance minimization, not cost, is the critical electrical reason.",
+            b: "Correct! Fast lightning fronts have huge di/dt; even small lead inductance L adds substantial L·(di/dt) voltage.",
+            c: "Low ground impedance is desired, not high resistance.",
+            d: "Safety and surge physics dictate short straight leads."
+          },
+          correctAnswer: "b"
+        },
+        {
+          question: "In the non-linear varistor equation I = k · V^α, what does a higher exponent α signify for a ZnO arrester?",
+          answers: {
+            a: "Poorer clamping and higher leakage current",
+            b: "Flatter V-I curve and tighter voltage clamping across wide current ranges",
+            c: "Purely linear Ohmic behavior",
+            d: "Lower BIL of the transformer"
+          },
+          explanations: {
+            a: "Higher alpha improves clamping and reduces normal leakage.",
+            b: "Correct! Larger alpha produces a much flatter voltage characteristic over orders of magnitude of current.",
+            c: "Linear Ohmic behavior corresponds to alpha = 1.",
+            d: "Alpha is a property of ZnO blocks, not transformer BIL."
+          },
+          correctAnswer: "b"
+        },
+        {
+          question: "What is the role of the metallic corona ring mounted at the top of the HV Test Transformer bushing and Impulse Generator?",
+          answers: {
+            a: "To cool the bushing with air",
+            b: "To grade the electric field and suppress corona discharge at sharp high-voltage edges",
+            c: "To act as a mechanical handle",
+            d: "To measure DC resistance"
+          },
+          explanations: {
+            a: "Corona rings do not provide cooling.",
+            b: "Correct! A smooth toroidal corona/grading ring distributes electric stress uniformly and prevents premature corona ionization.",
+            c: "It is an electrostatic shield, not a lifting handle.",
+            d: "It is not a resistance probe."
+          },
+          correctAnswer: "b"
         }
       ]
     };

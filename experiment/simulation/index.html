@@ -3,158 +3,175 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Virtual Lab – Lightning Arrester Characteristics</title>
-  <link rel="stylesheet" href="./css/main.css?v=3" />
+  <title>Lightning Arrester Characteristics &amp; Residual Voltage Simulation</title>
+  <link rel="stylesheet" href="./css/main.css?v=4" />
 </head>
 <body>
 
-<!-- ========= HEADER ========= -->
-<header class="lab-header">
-  <div class="hdr-logo">⚡</div>
-  <div class="hdr-text">
-    <h1>Testing Lightning Arrester Characteristics &amp; Residual Voltage</h1>
-    <p>Electrical Engineering Virtual Laboratory &nbsp;|&nbsp; Rajkiya Engineering College Banda &nbsp;|&nbsp; Developer: Saurabh Bedi</p>
-  </div>
-  <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
-    <a id="portalBackBtn" href="../../index.html#aim" style="display:none; padding:4px 12px; background:#fff7ed; color:#ea580c; border:1px solid #fdba74; border-radius:20px; font-size:10.5px; font-weight:700; text-decoration:none; white-space:nowrap;">☰ Aim / Theory / Quiz</a>
-    <div class="hdr-badge">VIRTUAL LAB</div>
-  </div>
-</header>
-<script>
-  if (window.self === window.top) {
-    var b = document.getElementById('portalBackBtn');
-    if (b) b.style.display = 'inline-block';
-  }
-</script>
-
-<!-- ========= MAIN LAYOUT ========= -->
-<div class="lab-wrap">
-
-  <!-- ── 3-D Scene ── -->
-  <div class="scene-col" id="sceneCol">
-    <canvas id="labCanvas"></canvas>
-
-    <div class="cam-tip">🖱&nbsp;Drag to orbit &nbsp;|&nbsp; Scroll to zoom &nbsp;|&nbsp; Use VIEW button for presets</div>
-
-    <!-- Digital measurement display (overlay on canvas) -->
-    <div class="digi-panel">
-      <div class="digi-title">⬛&nbsp;DIGITAL MEASUREMENT SYSTEM</div>
-      <div class="digi-row">
-        <div class="digi-cell">
-          <span class="digi-lbl">DISCHARGE CURRENT</span>
-          <span class="digi-val digi-ready" id="dI">-- kA</span>
-        </div>
-        <div class="digi-cell">
-          <span class="digi-lbl">RESIDUAL VOLTAGE</span>
-          <span class="digi-val digi-ready" id="dV">-- kV</span>
-        </div>
-        <div class="digi-cell">
-          <span class="digi-lbl">PROTECTION LEVEL (BIL)</span>
-          <span class="digi-val digi-ready" id="dBIL">-- kV</span>
-        </div>
-        <div class="digi-cell">
-          <span class="digi-lbl">TEST STATUS</span>
-          <span class="digi-val digi-ready" id="dStat">READY</span>
-        </div>
-      </div>
+  <!-- ========= TOP BANNER (Clean Virtual Labs Simulator Style) ========= -->
+  <header class="sim-banner">
+    <div class="banner-left">
+      <span class="banner-icon">⚡</span>
+      <span class="banner-title">LIGHTNING ARRESTER CHARACTERISTICS &amp; RESIDUAL VOLTAGE SIMULATION</span>
     </div>
+    <div class="banner-right">
+      <a id="portalBackBtn" href="../../index.html#aim" class="portal-link" style="display:none;">☰ Aim / Theory / Quiz</a>
+      <span class="banner-tag">REC BANDA • VIRTUAL LAB</span>
+    </div>
+  </header>
+
+  <!-- ========= OUTER CREAM WORKSPACE ========= -->
+  <div class="sim-shell">
+
+    <!-- ── TOP CONTROL RIBBON (Matches Clean Reference Layout) ── -->
+    <div class="ctrl-ribbon">
+
+      <!-- 1. POWER ON / OFF Button with Guide Arrow -->
+      <div class="power-wrap">
+        <div id="powerArrow" class="power-arrow" title="Click POWER ON to start">⬇</div>
+        <button id="bPower" class="btn-power off" onclick="togglePower()">POWER ON</button>
+      </div>
+
+      <!-- 2. Parameter Controls & Discharge Current Slider -->
+      <div class="param-ribbon">
+        <div class="param-group">
+          <label for="sVolt">System Voltage</label>
+          <select id="sVolt">
+            <option value="11">11 kV</option>
+            <option value="33" selected>33 kV</option>
+            <option value="66">66 kV</option>
+            <option value="110">110 kV</option>
+          </select>
+        </div>
+
+        <div class="param-group">
+          <label for="aType">Arrester Type</label>
+          <select id="aType" onchange="rebuildArrester()">
+            <option value="porcelain" selected>Porcelain (Class 1)</option>
+            <option value="polymer">Polymer (Class 2)</option>
+          </select>
+        </div>
+
+        <div class="param-group slider-group">
+          <label for="iSlider">
+            Discharge Current: <strong id="iSliderVal">10 kA</strong>
+          </label>
+          <input type="range" id="iSlider" min="0" max="5" step="1" value="3" oninput="onCurrentSlide()" />
+          <div class="slider-ticks">
+            <span>1</span><span>2.5</span><span>5</span><span>10</span><span>20</span><span>40 kA</span>
+          </div>
+        </div>
+
+        <div class="param-group">
+          <label for="iWave">Waveform</label>
+          <select id="iWave">
+            <option value="8/20" selected>8/20 μs (IEC)</option>
+            <option value="4/10">4/10 μs (High I)</option>
+            <option value="30/60">30/60 μs (Long)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 3. Action Buttons -->
+      <div class="action-ribbon">
+        <button class="act-btn act-run"   id="bRun" onclick="runTest()"     disabled>▶ RUN TEST</button>
+        <button class="act-btn act-add"   id="bAdd" onclick="addObs()"      disabled>➕ ADD</button>
+        <button class="act-btn act-view"            onclick="cycleView()"           >👁 VIEW</button>
+        <button class="act-btn act-reset"           onclick="resetAll()"            >↺ RESET</button>
+        <button class="act-btn act-print"           onclick="printReport()"         >🖨 PRINT</button>
+      </div>
+
+    </div>
+
+    <!-- ── MAIN TEAL-BORDERED SIMULATION STAGE ── -->
+    <div class="stage-card">
+
+      <!-- Left: 3D Lab Room + Hover Tooltips + Digital Meters + Instructions -->
+      <div class="scene-col" id="sceneCol">
+        <canvas id="labCanvas"></canvas>
+
+        <!-- Orbit / Hover Hint -->
+        <div class="cam-tip">🖱 Hover any equipment to see its name &nbsp;|&nbsp; Drag to orbit &nbsp;|&nbsp; Scroll to zoom</div>
+
+        <!-- Floating Equipment Hover Tooltip -->
+        <div id="equipTooltip" class="equip-tooltip" style="display:none;">
+          <div id="ttName" class="tt-name"></div>
+          <div id="ttDesc" class="tt-desc"></div>
+        </div>
+
+        <!-- Clean Digital LCD Meters (Reference Style) -->
+        <div class="lcd-strip">
+          <div class="lcd-box">
+            <span class="lcd-lbl">Discharge Current</span>
+            <span class="lcd-screen lcd-off" id="dI">-- kA</span>
+          </div>
+          <div class="lcd-box">
+            <span class="lcd-lbl">Residual Voltage</span>
+            <span class="lcd-screen lcd-off" id="dV">-- kV</span>
+          </div>
+          <div class="lcd-box">
+            <span class="lcd-lbl">Protection Level (BIL)</span>
+            <span class="lcd-screen lcd-off" id="dBIL">-- kV</span>
+          </div>
+          <div class="lcd-box">
+            <span class="lcd-lbl">Test Status</span>
+            <span class="lcd-screen lcd-off" id="dStat">POWER OFF</span>
+          </div>
+        </div>
+
+        <!-- Sky-Blue Instructions Box (Matching Reference Image) -->
+        <div class="inst-box" id="instBox">
+          <div class="inst-title">Instructions</div>
+          <div class="inst-body" id="instText">
+            Welcome to the Simulator! Start the Simulator by clicking the <strong>POWER ON</strong> button.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Single-Screen Multiple Results & V-I Curve -->
+      <aside class="results-col">
+        <div class="res-card">
+          <div class="res-head">📋 OBSERVATION TABLE</div>
+          <div class="tbl-wrap">
+            <table id="obsTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Vₛ (kV)</th>
+                  <th>I (kA)</th>
+                  <th>Vᵣ (kV)</th>
+                  <th>BIL (kV)</th>
+                  <th>Wave</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody id="obsBody">
+                <tr class="no-data"><td colspan="7">No observations yet. Turn Power ON, run a test &amp; click ADD.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="res-card chart-card">
+          <div class="res-head">📈 V–I CHARACTERISTIC CURVE</div>
+          <div class="chart-wrap">
+            <canvas id="viChart"></canvas>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
   </div>
 
-  <!-- ── Control / Results Panel ── -->
-  <aside class="ctrl-col">
-
-    <!-- Control Panel -->
-    <section class="panel-sec">
-      <div class="sec-title">⚙&nbsp;CONTROL PANEL</div>
-
-      <div class="field">
-        <label>System Voltage</label>
-        <select id="sVolt">
-          <option value="11">11 kV</option>
-          <option value="33" selected>33 kV</option>
-          <option value="66">66 kV</option>
-          <option value="110">110 kV</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Arrester Type</label>
-        <select id="aType" onchange="rebuildArrester()">
-          <option value="porcelain" selected>Porcelain Housing (Class 1)</option>
-          <option value="polymer">Polymer Housing (Class 2)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Nominal Discharge Current</label>
-        <select id="iDisc">
-          <option value="1">1 kA</option>
-          <option value="2.5">2.5 kA</option>
-          <option value="5">5 kA</option>
-          <option value="10" selected>10 kA</option>
-          <option value="20">20 kA</option>
-          <option value="40">40 kA</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Impulse Waveform</label>
-        <select id="iWave">
-          <option value="8/20" selected>8/20 μs (IEC Standard)</option>
-          <option value="4/10">4/10 μs (High Current)</option>
-          <option value="30/60">30/60 μs (Long Duration)</option>
-        </select>
-      </div>
-
-      <div id="statusBar" class="status-bar sb-ready">● READY TO TEST</div>
-
-      <div class="btn-grid">
-        <button class="btn btn-run" id="bRun"  onclick="runTest()">▶ RUN TEST</button>
-        <button class="btn btn-add" id="bAdd"  onclick="addObs()" disabled>➕ ADD</button>
-        <button class="btn btn-view"           onclick="cycleView()">👁 VIEW</button>
-        <button class="btn btn-reset"          onclick="resetAll()">↺ RESET</button>
-        <button class="btn btn-print"          onclick="printReport()">🖨 PRINT REPORT</button>
-      </div>
-    </section>
-
-    <!-- Observation Table -->
-    <section class="panel-sec">
-      <div class="sec-title">📋 OBSERVATION TABLE</div>
-      <div class="tbl-wrap">
-        <table id="obsTable">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Vₛ (kV)</th>
-              <th>I (kA)</th>
-              <th>Vᵣ (kV)</th>
-              <th>BIL (kV)</th>
-              <th>Waveform</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody id="obsBody">
-            <tr class="no-data"><td colspan="7">No observations yet. Run a test first.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- V-I Characteristic Curve -->
-    <section class="panel-sec chart-sec">
-      <div class="sec-title">📈 V-I CHARACTERISTIC CURVE</div>
-      <canvas id="viChart"></canvas>
-    </section>
-
-  </aside>
-</div>
-
-<!-- Hidden Print Page -->
-<div id="printPage" class="print-page"></div>
-
-<!-- Libraries -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-<script src="./js/main.js?v=3"></script>
+  <script>
+    if (window.self === window.top) {
+      var b = document.getElementById('portalBackBtn');
+      if (b) b.style.display = 'inline-block';
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="./js/main.js?v=4"></script>
 </body>
 </html>

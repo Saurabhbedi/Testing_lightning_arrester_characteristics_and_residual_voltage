@@ -1,32 +1,42 @@
 ### Theory
 
-#### 1. Introduction to Lightning Arresters
-A **Lightning Arrester (Surge Arrester)** is a protective high-voltage device connected between an energized phase conductor and earth to protect power transformers, circuit breakers, and substation insulation from transient overvoltages caused by lightning strokes and switching surges.
+#### 1. Introduction to Metal Oxide (ZnO) Lightning Arresters
+A **Lightning Arrester (Surge Arrester)** is a high-voltage protective device connected in shunt (parallel) between an energized phase conductor and earth, positioned close to power transformers and substation switchgear. Its role is to safeguard equipment insulation against transient overvoltages caused by atmospheric lightning strokes and switching surges.
 
-Modern gapless arresters use sintered **Zinc Oxide (ZnO)** varistor blocks exhibiting a strongly non-linear Voltage–Current (V–I) relationship:
+Modern gapless surge arresters use sintered **Zinc Oxide (ZnO)** ceramic varistor blocks. The microstructure consists of conductive ZnO grains separated by thin doped grain boundaries (Schottky barriers), yielding a strongly non-linear Voltage–Current (V–I) relationship:
 
 $$I = k \cdot V^{\alpha}$$
 
 where:
-- $I$ = Discharge surge current through the arrester (kA)
-- $V$ = Terminal voltage across the arrester (kV)
-- $k$ = Constant dependent on varistor geometry
-- $\alpha$ = Non-linearity exponent (typically $20 \le \alpha \le 50$ for ZnO)
+- $I$ = Surge discharge current through the arrester (kA)
+- $V$ = Clamped voltage across the arrester terminals (kV)
+- $k$ = Geometry and material constant
+- $\alpha$ = Non-linearity exponent ($20 \le \alpha \le 50$ for ZnO, compared to $\alpha \approx 4\text{–}6$ for older SiC arresters)
 
-Under normal operating AC voltage, the arrester acts nearly as an open circuit (leakage current in microamperes). When a high-voltage surge arrives, its resistance drops by several orders of magnitude, diverting kiloamperes of current safely to ground while clamping the terminal voltage to a safe level called the **Residual Voltage ($V_r$)**.
+Under normal continuous AC operating voltage (**MCOV**), the arrester exhibits very high impedance ($>1\,\text{M}\Omega$), drawing only microamperes of leakage current. When a steep lightning surge arrives, the arrester transitions rapidly to low impedance, diverting kiloamperes safely to earth while clamping the terminal voltage to a safe level known as the **Residual Voltage ($V_r$)**.
 
-#### 2. Residual Voltage & IEC 60099-4 Standards
-According to **IEC 60099-4**, the **Residual Voltage ($V_r$)** is the peak voltage that appears across the terminals of an arrester during the passage of discharge current. Key impulse waveforms include:
-- **8/20 μs Waveform (IEC Standard):** Standard lightning discharge current with $8\,\mu\text{s}$ front time and $20\,\mu\text{s}$ time to half-value.
-- **4/10 μs Waveform (High Current):** Steep-front, high-amplitude impulse generating ~10% higher residual voltage.
-- **30/60 μs Waveform (Long Duration):** Switching/long-duration surge producing lower residual voltage (~0.88× nominal).
+---
 
-#### 3. Insulation Coordination & BIL Protection Margin
-For reliable substation protection, the arrester's residual voltage must remain well below the equipment's **Basic Impulse Insulation Level (BIL)**. In this virtual lab, an observation passes insulation coordination verification when:
+#### 2. Porcelain (Class 1) vs. Polymer (Class 2) Housings
+- **Porcelain Housing (Class 1):** Traditional glazed ceramic weather sheds with high mechanical rigidity and long service life.
+- **Polymer Housing (Class 2):** Silicone-rubber composite sheds offering lightweight installation, superior hydrophobic pollution resistance, and shatter-proof safety under severe fault currents.
+
+---
+
+#### 3. Residual Voltage & IEC 60099-4 Impulse Waveforms
+According to **IEC 60099-4**, the **Residual Voltage ($V_r$)** is the peak voltage appearing across the arrester terminals during discharge current flow:
+- **8/20 μs Waveform (IEC Standard):** Standard lightning discharge wave ($T_1 = 8\,\mu\text{s}$ front time, $T_2 = 20\,\mu\text{s}$ time to half-value).
+- **4/10 μs Waveform (High Current):** Steep-front, high-amplitude impulse producing ~10% higher $V_r$ ($1.10\times$ nominal) due to faster $di/dt$ and turn-on dynamics.
+- **30/60 μs Waveform (Long Duration):** Switching/long-duration surge producing lower $V_r$ ($0.88\times$ nominal).
+
+---
+
+#### 4. Insulation Coordination & Protective Margin
+For reliable substation protection, the arrester's residual voltage must stay well below the protected equipment's **Basic Impulse Insulation Level (BIL)**. In this virtual laboratory, insulation coordination passes when:
 
 $$V_r < 0.80 \times \text{BIL}$$
 
-ensuring at least a **20% protective safety margin** between the clamped surge voltage and the insulation withstand level.
+ensuring at least a **20% protective safety margin** ($\text{Margin} = \text{BIL} - V_r$). Furthermore, grounding leads must be kept short and straight so inductive voltage drop $L \cdot (di/dt)$ does not degrade protection.
 
 | System Voltage ($V_s$) | Rated Voltage ($U_r$) | MCOV | Nominal $V_r$ @ 10 kA | System BIL | 80% PASS Limit |
 | :---: | :---: | :---: | :---: | :---: | :---: |

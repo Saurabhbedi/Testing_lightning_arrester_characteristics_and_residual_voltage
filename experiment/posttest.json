@@ -85,6 +85,91 @@
       },
       "correctAnswer": "a",
       "difficulty": "beginner"
+    },
+    {
+      "question": "For a 110 kV system (BIL = 550 kV) tested at 10 kA (8/20 μs), nominal Vr is approximately 288 kV. What is the protective margin (BIL - Vr)?",
+      "answers": {
+        "a": "110 kV",
+        "b": "262 kV",
+        "c": "550 kV",
+        "d": "838 kV"
+      },
+      "explanations": {
+        "a": "110 kV is the system rms voltage.",
+        "b": "Correct! Protective margin = BIL - Vr = 550 - 288 = 262 kV (~47.6% margin above Vr).",
+        "c": "550 kV is the total BIL.",
+        "d": "Incorrect addition instead of subtraction."
+      },
+      "correctAnswer": "b",
+      "difficulty": "intermediate"
+    },
+    {
+      "question": "What is a major advantage of Polymer Housing (Class 2) arresters over Porcelain Housing (Class 1) arresters in field installations?",
+      "answers": {
+        "a": "Heavier weight and brittle fracture behavior",
+        "b": "Lighter weight, hydrophobic surface, and shatter-proof safety during internal failure",
+        "c": "Zero residual voltage",
+        "d": "No grounding required"
+      },
+      "explanations": {
+        "a": "Porcelain is heavier and brittle, not polymer.",
+        "b": "Correct! Silicone polymer housings are lightweight, water-repellent (hydrophobic), and do not shatter explosively.",
+        "c": "All ZnO arresters have a finite clamping residual voltage.",
+        "d": "Proper grounding is mandatory for all arresters."
+      },
+      "correctAnswer": "b",
+      "difficulty": "intermediate"
+    },
+    {
+      "question": "Why must the grounding lead connecting the arrester base to the copper earth busbar be kept as short and straight as possible?",
+      "answers": {
+        "a": "To save copper cost only",
+        "b": "To minimize inductive voltage drop L·(di/dt) added to the total protective level",
+        "c": "To increase resistance to ground",
+        "d": "To make the arrester look neat"
+      },
+      "explanations": {
+        "a": "Inductance minimization, not cost, is the critical electrical reason.",
+        "b": "Correct! Fast lightning fronts have huge di/dt; even small lead inductance L adds substantial L·(di/dt) voltage.",
+        "c": "Low ground impedance is desired, not high resistance.",
+        "d": "Safety and surge physics dictate short straight leads."
+      },
+      "correctAnswer": "b",
+      "difficulty": "advanced"
+    },
+    {
+      "question": "In the non-linear varistor equation I = k · V^α, what does a higher exponent α signify for a ZnO arrester?",
+      "answers": {
+        "a": "Poorer clamping and higher leakage current",
+        "b": "Flatter V-I curve and tighter voltage clamping across wide current ranges",
+        "c": "Purely linear Ohmic behavior",
+        "d": "Lower BIL of the transformer"
+      },
+      "explanations": {
+        "a": "Higher alpha improves clamping and reduces normal leakage.",
+        "b": "Correct! Larger alpha produces a much flatter voltage characteristic over orders of magnitude of current.",
+        "c": "Linear Ohmic behavior corresponds to alpha = 1.",
+        "d": "Alpha is a property of ZnO blocks, not transformer BIL."
+      },
+      "correctAnswer": "b",
+      "difficulty": "advanced"
+    },
+    {
+      "question": "What is the role of the metallic corona ring mounted at the top of the HV Test Transformer bushing and Impulse Generator?",
+      "answers": {
+        "a": "To cool the bushing with air",
+        "b": "To grade the electric field and suppress corona discharge at sharp high-voltage edges",
+        "c": "To act as a mechanical handle",
+        "d": "To measure DC resistance"
+      },
+      "explanations": {
+        "a": "Corona rings do not provide cooling.",
+        "b": "Correct! A smooth toroidal corona/grading ring distributes electric stress uniformly and prevents premature corona ionization.",
+        "c": "It is an electrostatic shield, not a lifting handle.",
+        "d": "It is not a resistance probe."
+      },
+      "correctAnswer": "b",
+      "difficulty": "intermediate"
     }
   ]
 }
