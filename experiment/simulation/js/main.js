@@ -1,17 +1,16 @@
 /* =================================================================
-   Virtual Labs Portal + 3D Lightning Arrester Virtual Lab
+   Virtual Labs Portal + Interactive Guided 2D Lab Assembly
+   Lined-up Apparatus Shelf -> Drag/Click Setup -> Run HV Experiment
    Developer : Saurabh Bedi | REC Banda
-   Three.js r128 + Chart.js 3.9.1
    ================================================================= */
 
 'use strict';
 
 // =================================================================
-//  PORTAL NAVIGATION, 10-QUESTION QUIZZES & FEEDBACK
+//  1. PORTAL NAVIGATION, 10-QUESTION QUIZZES & FEEDBACK
 // =================================================================
 function toggleSidebar() {
   document.getElementById('vlSidebar').classList.toggle('collapsed');
-  setTimeout(onResize, 220);
 }
 
 function switchTab(tabId) {
@@ -23,12 +22,6 @@ function switchTab(tabId) {
   });
   if (history.replaceState) {
     history.replaceState(null, '', '#' + tabId);
-  }
-  if (tabId === 'simulation') {
-    requestAnimationFrame(() => {
-      onResize();
-      syncCamera();
-    });
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -427,35 +420,316 @@ function submitFeedback(e) {
 }
 
 // =================================================================
-//  3D SIMULATION GLOBALS (Three.js r128 + Chart.js 3.9.1)
+//  2. STEP-BY-STEP GUIDED EQUIPMENT ASSEMBLY
 // =================================================================
-let scene, camera, renderer, raycaster;
-let arresterGroup = null;
-let lightningLines = [];
-let hoverTargets = [];
-let hoveredGroup = null;
-let frame = 0;
-
-let isDrag = false, prevMX = 0, prevMY = 0;
-let camTheta = 0.55, camPhi = 0.42, camR = 13.5;
-const CAM_TARGET = new THREE.Vector3(0, 2.5, 0);
-
-const VIEW_PRESETS = [
-  { theta: 0.55,            phi: 0.42, r: 13.5 },
-  { theta: 0,               phi: 0.35, r: 11   },
-  { theta: Math.PI / 2,     phi: 0.38, r: 11   },
-  { theta: -Math.PI / 2,    phi: 0.38, r: 11   },
-  { theta: 0.55,            phi: 1.42, r: 10   },
+const SETUP_STEPS = [
+  {
+    id: 'ground',
+    name: 'Copper Grounding Busbar',
+    shortName: 'Ground Busbar',
+    desc: 'Low-impedance earth bus diverting surge current safely to ground.',
+    icon: `<svg width="34" height="24" viewBox="0 0 60 36"><rect x="4" y="8" width="52" height="6" rx="2" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/><line x1="18" y1="14" x2="18" y2="24" stroke="#14532d" stroke-width="2"/><line x1="10" y1="24" x2="26" y2="24" stroke="#14532d" stroke-width="2"/><line x1="13" y1="28" x2="23" y2="28" stroke="#14532d" stroke-width="2"/><line x1="42" y1="14" x2="42" y2="24" stroke="#14532d" stroke-width="2"/><line x1="34" y1="24" x2="50" y2="24" stroke="#14532d" stroke-width="2"/><line x1="37" y1="28" x2="47" y2="28" stroke="#14532d" stroke-width="2"/></svg>`,
+    instruction: 'Step 1/7: Drag (or click) the <u>Copper Grounding Busbar</u> from the shelf onto the highlighted Earth Slot.'
+  },
+  {
+    id: 'transformer',
+    name: 'HV Test Transformer',
+    shortName: 'HV Transformer',
+    desc: 'Oil-cooled step-up transformer with 5-shed porcelain bushing.',
+    icon: `<svg width="34" height="24" viewBox="0 0 50 40"><rect x="12" y="16" width="26" height="22" rx="2" fill="#2f4938" stroke="#0f172a" stroke-width="1.5"/><rect x="22" y="5" width="6" height="11" fill="#d6cbb8" stroke="#475569" stroke-width="1"/><ellipse cx="25" cy="4" rx="7" ry="2.2" fill="none" stroke="#64748b" stroke-width="1.8"/></svg>`,
+    instruction: 'Step 2/7: Drag (or click) the <u>HV Test Transformer</u> onto Slot 2 on the test bench.'
+  },
+  {
+    id: 'arrester',
+    name: 'Lightning Arrester (DUT)',
+    shortName: 'Lightning Arrester',
+    desc: 'ZnO varistor stack that clamps surges to Residual Voltage Vr.',
+    icon: `<svg width="34" height="24" viewBox="0 0 50 40"><rect x="22" y="6" width="6" height="28" fill="#d6cbb8" stroke="#475569" stroke-width="1"/><ellipse cx="25" cy="11" rx="10" ry="2.5" fill="#d6cbb8" stroke="#475569"/><ellipse cx="25" cy="18" rx="10" ry="2.5" fill="#d6cbb8" stroke="#475569"/><ellipse cx="25" cy="25" rx="10" ry="2.5" fill="#d6cbb8" stroke="#475569"/><rect x="17" y="33" width="16" height="5" fill="#64748b"/></svg>`,
+    instruction: 'Step 3/7: Drag (or click) the <u>Lightning Arrester (DUT)</u> onto the center test stand.'
+  },
+  {
+    id: 'divider',
+    name: 'Capacitive Voltage Divider',
+    shortName: 'Voltage Divider',
+    desc: '6-stage HV divider stepping down surge voltage for measurement.',
+    icon: `<svg width="34" height="24" viewBox="0 0 50 40"><rect x="21" y="7" width="8" height="27" fill="#5c2020" stroke="#0f172a" stroke-width="1"/><rect x="16" y="12" width="18" height="3" fill="#1e293b"/><rect x="16" y="20" width="18" height="3" fill="#1e293b"/><rect x="16" y="28" width="18" height="3" fill="#1e293b"/><rect x="17" y="34" width="16" height="4" fill="#334155"/></svg>`,
+    instruction: 'Step 4/7: Drag (or click) the <u>Capacitive Voltage Divider</u> onto Slot 4 next to the arrester.'
+  },
+  {
+    id: 'oscilloscope',
+    name: 'Digital Storage Oscilloscope',
+    shortName: 'Oscilloscope',
+    desc: 'Captures microsecond residual voltage waveforms & test timing.',
+    icon: `<svg width="34" height="24" viewBox="0 0 56 38"><rect x="4" y="4" width="48" height="30" rx="3" fill="#273430" stroke="#0f172a" stroke-width="1.5"/><rect x="8" y="8" width="30" height="22" rx="2" fill="#0b1f13"/><path d="M10 25 Q16 10 24 18 T36 24" fill="none" stroke="#22c55e" stroke-width="1.8"/><circle cx="45" cy="14" r="2.5" fill="#94a3b8"/><circle cx="45" cy="24" r="2.5" fill="#94a3b8"/></svg>`,
+    instruction: 'Step 5/7: Drag (or click) the <u>Oscilloscope (DSO)</u> onto the left measurement table.'
+  },
+  {
+    id: 'generator',
+    name: 'Impulse Surge Generator',
+    shortName: 'Impulse Generator',
+    desc: 'Generates standardized 8/20 μs, 4/10 μs & 30/60 μs surges.',
+    icon: `<svg width="34" height="24" viewBox="0 0 50 40"><rect x="11" y="10" width="28" height="27" rx="2" fill="#4a3723" stroke="#0f172a" stroke-width="1.5"/><rect x="15" y="14" width="20" height="7" fill="#1e293b"/><rect x="23" y="4" width="4" height="6" fill="#ea580c"/><circle cx="18" cy="30" r="2.2" fill="#dc2626"/><circle cx="25" cy="30" r="2.2" fill="#22c55e"/><circle cx="32" cy="30" r="2.2" fill="#22c55e"/></svg>`,
+    instruction: 'Step 6/7: Drag (or click) the <u>Impulse Surge Generator</u> onto the right test bay.'
+  }
 ];
-let viewIdx = 0;
 
-let isPowered  = false;
-let isRunning  = false;
-let canAdd     = false;
-let pendingObs = null;
+let setupIdx       = 0;   // 0..5 = equipment steps, 6 = connect wires, 7 = complete
+let placedSet      = new Set();
+let selectedEquip  = null;
+let draggingEquip  = null;
+let setupComplete  = false;
+
+function renderApparatusShelf() {
+  const tray = document.getElementById('appTray');
+  const badge = document.getElementById('setupBadge');
+  const btnConn = document.getElementById('btnConnectWires');
+  const btnAuto = document.getElementById('btnAutoSetup');
+  const btnRe   = document.getElementById('btnRearrange');
+
+  if (setupIdx < 6) {
+    badge.textContent = `Step ${setupIdx + 1} of 7`;
+    btnConn.style.display = 'none';
+    btnAuto.style.display = 'inline-block';
+    btnRe.style.display   = 'none';
+  } else if (setupIdx === 6) {
+    badge.textContent = `Step 7 of 7 — Connect Wires`;
+    btnConn.style.display = 'inline-block';
+    btnAuto.style.display = 'inline-block';
+    btnRe.style.display   = 'none';
+  } else {
+    badge.textContent = `✔ Setup Complete (7 / 7)`;
+    btnConn.style.display = 'none';
+    btnAuto.style.display = 'none';
+    btnRe.style.display   = 'inline-block';
+  }
+
+  tray.innerHTML = SETUP_STEPS.map((st, idx) => {
+    const isPlaced = placedSet.has(st.id);
+    const isNext   = idx === setupIdx;
+    const isSel    = selectedEquip === st.id;
+    const cls = [
+      'app-card',
+      isPlaced ? 'placed' : '',
+      isNext ? 'next-step' : '',
+      isSel ? 'selected' : ''
+    ].filter(Boolean).join(' ');
+
+    return `
+      <div class="${cls}"
+           draggable="${!isPlaced}"
+           data-equip="${st.id}"
+           title="${st.name}: ${st.desc}"
+           onclick="onShelfCardClick('${st.id}')"
+           ondragstart="onShelfDragStart(event, '${st.id}')"
+           onmouseenter="showShelfTooltip(event, '${st.id}')"
+           onmousemove="moveTooltip(event)"
+           onmouseleave="hideTooltip()">
+        <div class="app-card-step">${isPlaced ? '✔ Placed' : 'Step ' + (idx + 1)}</div>
+        ${st.icon}
+        <div class="app-card-name">${st.shortName}</div>
+      </div>
+    `;
+  }).join('');
+
+  updateDropSlotHighlights();
+}
+
+function updateDropSlotHighlights() {
+  const slots = document.querySelectorAll('.drop-slot');
+  const order = ['ground', 'transformer', 'arrester', 'divider', 'oscilloscope', 'generator', 'wires'];
+
+  slots.forEach(sl => {
+    const id = sl.dataset.slot;
+    if (placedSet.has(id)) {
+      sl.style.display = 'none';
+    } else {
+      sl.style.display = 'block';
+      const activeId = order[setupIdx];
+      sl.classList.toggle('active-slot', id === activeId);
+    }
+  });
+}
+
+function showShelfTooltip(e, id) {
+  const st = SETUP_STEPS.find(s => s.id === id);
+  if (!st) return;
+  document.getElementById('ttName').textContent = st.name;
+  document.getElementById('ttDesc').textContent = st.desc;
+  document.getElementById('equipTooltip').style.display = 'block';
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const stage = document.getElementById('stage2dCol');
+  const tt = document.getElementById('equipTooltip');
+  const rect = stage.getBoundingClientRect();
+  const lx = e.clientX - rect.left + 14;
+  const ly = e.clientY - rect.top - 10;
+  const maxX = stage.clientWidth - tt.offsetWidth - 10;
+  const maxY = stage.clientHeight - tt.offsetHeight - 10;
+  tt.style.left = Math.max(8, Math.min(lx, maxX)) + 'px';
+  tt.style.top  = Math.max(8, Math.min(ly, maxY)) + 'px';
+}
+
+function hideTooltip() {
+  document.getElementById('equipTooltip').style.display = 'none';
+}
+
+function onShelfDragStart(e, id) {
+  draggingEquip = id;
+  selectedEquip = id;
+  if (e.dataTransfer) {
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+}
+
+function onShelfCardClick(id) {
+  if (placedSet.has(id)) return;
+  const expectedId = SETUP_STEPS[setupIdx]?.id;
+  if (id !== expectedId) {
+    setInst(`Follow sequence! First place <u>${SETUP_STEPS[setupIdx].name}</u> (Step ${setupIdx + 1}/7).`);
+    return;
+  }
+  selectedEquip = id;
+  renderApparatusShelf();
+  setInst(`Selected <strong>${SETUP_STEPS[setupIdx].shortName}</strong>! Now click the glowing orange slot on the workbench to place it.`);
+}
+
+function onSlotClick(slotId) {
+  if (slotId === 'wires') {
+    if (setupIdx === 6) connectWiresStep();
+    return;
+  }
+  const expected = SETUP_STEPS[setupIdx];
+  if (!expected) return;
+
+  const chosen = selectedEquip || draggingEquip;
+  if (slotId !== expected.id) {
+    setInst(`Wrong slot! Place <u>${expected.name}</u> onto the glowing orange target slot.`);
+    return;
+  }
+  if (chosen && chosen !== slotId) {
+    setInst(`Please select <u>${expected.name}</u> from the Apparatus Shelf first.`);
+    return;
+  }
+  placeEquipment(slotId);
+}
+
+function setupDropZones() {
+  const svg = document.getElementById('lab2dSvg');
+  svg.addEventListener('dragover', e => {
+    e.preventDefault();
+    const target = e.target.closest('.drop-slot');
+    document.querySelectorAll('.drop-slot').forEach(s => s.classList.remove('drag-over'));
+    if (target) target.classList.add('drag-over');
+  });
+  svg.addEventListener('dragleave', () => {
+    document.querySelectorAll('.drop-slot').forEach(s => s.classList.remove('drag-over'));
+  });
+  svg.addEventListener('drop', e => {
+    e.preventDefault();
+    document.querySelectorAll('.drop-slot').forEach(s => s.classList.remove('drag-over'));
+    const droppedId = draggingEquip || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : null);
+    const targetSlot = e.target.closest('.drop-slot');
+    const expected = SETUP_STEPS[setupIdx];
+    if (!expected) return;
+
+    if (!targetSlot) {
+      // Dropped anywhere on bench near canvas: only allow if right item & near expected
+      return;
+    }
+    const slotId = targetSlot.dataset.slot;
+    if (droppedId !== expected.id) {
+      setInst(`Follow sequence! Pick <u>${expected.name}</u> (Step ${setupIdx + 1}/7) first.`);
+      return;
+    }
+    if (slotId !== expected.id) {
+      setInst(`Wrong slot! Drop <u>${expected.name}</u> onto the glowing orange slot.`);
+      return;
+    }
+    placeEquipment(slotId);
+  });
+}
+
+function placeEquipment(id) {
+  placedSet.add(id);
+  selectedEquip = null;
+  draggingEquip = null;
+
+  const eqEl = document.getElementById('eq-' + id);
+  if (eqEl) eqEl.style.display = 'block';
+
+  // Show digital HUD pills once Voltage Divider is placed
+  if (placedSet.has('divider') && placedSet.has('arrester')) {
+    document.getElementById('hudPillsGroup').style.display = 'block';
+  }
+
+  setupIdx++;
+  renderApparatusShelf();
+
+  if (setupIdx < 6) {
+    setInst(SETUP_STEPS[setupIdx].instruction);
+  } else if (setupIdx === 6) {
+    setInst('Step 7/7: Click <strong>🔗 Connect HV &amp; Ground Wires</strong> (or the top glowing bus slot) to complete wiring!');
+  }
+}
+
+function connectWiresStep() {
+  if (setupIdx !== 6) return;
+  placedSet.add('wires');
+  document.getElementById('eq-wires').style.display = 'block';
+  setupIdx = 7;
+  setupComplete = true;
+
+  renderApparatusShelf();
+  document.getElementById('bPower').disabled = false;
+  document.getElementById('powerArrow').style.display = 'block';
+  setInst('Setup Complete! Now click the red <strong>POWER ON</strong> button above to energize the lab.');
+}
+
+function autoAssemble() {
+  SETUP_STEPS.forEach(st => {
+    placedSet.add(st.id);
+    const eq = document.getElementById('eq-' + st.id);
+    if (eq) eq.style.display = 'block';
+  });
+  document.getElementById('hudPillsGroup').style.display = 'block';
+  setupIdx = 6;
+  connectWiresStep();
+}
+
+function resetSetup() {
+  if (isRunning) return;
+  if (isPowered) togglePower();
+  resetAll();
+
+  placedSet.clear();
+  setupIdx = 0;
+  setupComplete = false;
+  selectedEquip = null;
+  draggingEquip = null;
+
+  document.querySelectorAll('.placed-eq').forEach(el => { el.style.display = 'none'; });
+  document.getElementById('hudPillsGroup').style.display = 'none';
+  document.getElementById('bPower').disabled = true;
+  document.getElementById('powerArrow').style.display = 'none';
+
+  renderApparatusShelf();
+  setInst(SETUP_STEPS[0].instruction);
+}
+
+// =================================================================
+//  3. 2D SIMULATION ENGINE (IEC 60099-4 + SVG Animation + Chart.js)
+// =================================================================
+let isPowered   = false;
+let isRunning   = false;
+let canAdd      = false;
+let pendingObs  = null;
 let observations = [];
-let viChart    = null;
-let runTimer   = null;
+let viChart     = null;
+let surgeCount  = 0;
+let animHandle  = null;
 
 const CURRENT_STEPS = [1, 2.5, 5, 10, 20, 40];
 
@@ -469,663 +743,111 @@ const CURR_MULT  = { 1: 0.86, 2.5: 0.92, 5: 0.96, 10: 1.00, 20: 1.05, 40: 1.12 }
 const WAVE_MULT  = { '8/20': 1.00, '4/10': 1.10, '30/60': 0.88 };
 const CLASS_MULT = { porcelain: 1.00, polymer: 1.03 };
 
-// =================================================================
-//  ENTRY POINT
-// =================================================================
 window.addEventListener('load', () => {
   renderQuiz('pre');
   renderQuiz('post');
-
-  initScene();
-  buildRoom();
-  buildEquipment();
-  setupMouse();
+  draw2DArrester();
+  setup2DHover();
+  setupDropZones();
+  renderApparatusShelf();
   onCurrentSlide();
-  animate();
 
   const hash = location.hash.replace('#', '');
   if (hash && document.getElementById('tab-' + hash)) {
     switchTab(hash);
   }
 });
-window.addEventListener('resize', onResize);
 
-// =================================================================
-//  THREE.JS SCENE SETUP
-// =================================================================
-function initScene() {
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xd2dce6);
-  scene.fog = new THREE.FogExp2(0xd2dce6, 0.014);
-
-  camera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
-  syncCamera();
-
-  const canvas = document.getElementById('labCanvas');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  raycaster = new THREE.Raycaster();
-  onResize();
-
-  scene.add(new THREE.AmbientLight(0xdbe4ee, 0.38));
-  scene.add(new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.30));
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 0.44);
-  keyLight.position.set(-6, 10, 7);
-  keyLight.castShadow = true;
-  scene.add(keyLight);
-
-  const tubes = [
-    [-5, 7.6, -5], [0, 7.6, -5], [5, 7.6, -5],
-    [-5, 7.6,  2], [0, 7.6,  2], [5, 7.6,  2],
-  ];
-  tubes.forEach(([x, y, z]) => {
-    const pt = new THREE.PointLight(0xf8fbff, 0.08, 16);
-    pt.position.set(x, y, z);
-    scene.add(pt);
-    addMesh(new THREE.BoxGeometry(0.16, 0.06, 1.38),
-            new THREE.MeshPhongMaterial({ color: 0x64748b }),
-            x, y + 0.04, z);
-    addMesh(new THREE.BoxGeometry(0.09, 0.04, 1.3),
-            new THREE.MeshBasicMaterial({ color: 0xffffff }),
-            x, y, z);
-  });
-
-  const strobe = new THREE.PointLight(0xff2200, 0, 9);
-  strobe.name = 'strobe';
-  strobe.position.set(0, 7.2, 0);
-  scene.add(strobe);
-
-  const arcGlow = new THREE.PointLight(0x2563eb, 0, 7);
-  arcGlow.name = 'arcGlow';
-  arcGlow.position.set(0, 4.5, -1.5);
-  scene.add(arcGlow);
-}
-
-function buildRoom() {
-  const floorM = mat(0xc6d1dc, 18);
-  const floor  = addMesh(new THREE.PlaneGeometry(22, 22), floorM, 0, 0, 0);
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-
-  scene.add(new THREE.GridHelper(22, 22, 0x8294a8, 0xa8b6c6));
-
-  const ceil = addMesh(new THREE.PlaneGeometry(22, 22), mat(0xdce4ee, 8), 0, 8, 0);
-  ceil.rotation.x = Math.PI / 2;
-
-  const wm = new THREE.MeshLambertMaterial({ color: 0xb8c4d0, side: THREE.DoubleSide });
-  addMesh(new THREE.PlaneGeometry(22, 8), wm, 0, 4, -11);
-  const lw = addMesh(new THREE.PlaneGeometry(22, 8), wm.clone(), -11, 4, 0);
-  lw.rotation.y = Math.PI / 2;
-  const rw = addMesh(new THREE.PlaneGeometry(22, 8), wm.clone(), 11, 4, 0);
-  rw.rotation.y = -Math.PI / 2;
-
-  for (let x = -10; x <= 10; x++) {
-    addMesh(
-      new THREE.PlaneGeometry(1, 1.4),
-      new THREE.MeshBasicMaterial({ color: x % 2 === 0 ? 0xfacc15 : 0x1e293b, side: THREE.DoubleSide }),
-      x, 0.7, -10.98
-    );
-  }
-
-  const beamM = mat(0x94a3b8);
-  for (let z = -9; z <= 7; z += 8) {
-    addMesh(new THREE.BoxGeometry(22, 0.18, 0.18), beamM, 0, 7.9, z);
-  }
-  for (let x = -8; x <= 8; x += 8) {
-    addMesh(new THREE.BoxGeometry(0.18, 0.18, 22), beamM.clone(), x, 7.9, 0);
-  }
-
-  [-10.98, 10.98].forEach((x, i) => {
-    const sign = addMesh(new THREE.PlaneGeometry(1.6, 0.8),
-                         new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide }),
-                         x, 4, 0);
-    sign.rotation.y = i === 0 ? Math.PI / 2 : -Math.PI / 2;
-  });
-
-  const stripM = new THREE.MeshBasicMaterial({ color: 0xeab308 });
-  for (const [x, z, rY] of [
-    [0, -10.5, 0], [0, 10.5, Math.PI],
-    [-10.5, 0, Math.PI / 2], [10.5, 0, -Math.PI / 2]
-  ]) {
-    const s = addMesh(new THREE.BoxGeometry(21, 0.03, 0.12), stripM.clone(), x, 0.02, z);
-    s.rotation.y = rY;
-  }
-}
-
-// =================================================================
-//  ALL EQUIPMENT (Each tagged with Hover Name & Function)
-// =================================================================
-function buildEquipment() {
-  buildTestBench();
-  buildArrester();
-  buildHVTransformer();
-  buildImpulseGenerator();
-  buildOscilloscope();
-  buildVoltageDivider();
-  buildGroundBus();
-  buildCables();
-  buildControlDesk();
-  buildSafetyBarrier();
-}
-
-function registerHover(group, name, desc) {
-  group.userData.equipName = name;
-  group.userData.equipDesc = desc;
-  if (!hoverTargets.includes(group)) hoverTargets.push(group);
-}
-
-function buildTestBench() {
-  const grp = new THREE.Group();
-  const bm = mat(0x64748b);
-  const lm = mat(0x475569);
-
-  addToGroup(grp, new THREE.BoxGeometry(10, 0.12, 2.8), bm, 0, 1.44, -0.6);
-  [[-4.6, 0.72, -1.8], [4.6, 0.72, -1.8], [-4.6, 0.72, 0.6], [4.6, 0.72, 0.6]].forEach(p => {
-    addToGroup(grp, new THREE.BoxGeometry(0.09, 1.44, 0.09), lm, ...p);
-  });
-  addToGroup(grp, new THREE.BoxGeometry(10, 0.08, 2.8), mat(0x94a3b8), 0, 0.5, -0.6);
-  addToGroup(grp, new THREE.BoxGeometry(9.8, 0.025, 2.6),
-             new THREE.MeshPhongMaterial({ color: 0x22773d, shininess: 45 }), 0, 1.52, -0.6);
-  addToGroup(grp, new THREE.BoxGeometry(10, 0.04, 0.05),
-             new THREE.MeshPhongMaterial({ color: 0x94a3b8, shininess: 120 }), 0, 1.5, 0.74);
-
-  scene.add(grp);
-  registerHover(grp, 'HV Insulated Test Bench',
-    'Grounded steel test platform topped with a high-voltage rubber insulation mat.');
-}
-
-function buildArrester() {
-  if (arresterGroup) {
-    hoverTargets = hoverTargets.filter(t => t !== arresterGroup);
-    scene.remove(arresterGroup);
-    arresterGroup = null;
-  }
-
-  const grp = new THREE.Group();
-  grp.name = 'arrester';
-
+function draw2DArrester() {
   const isPolymer = document.getElementById('aType').value === 'polymer';
-  const bodyColor = isPolymer ? 0x8b6b47 : 0xd6cbb8;
-  const shininess = isPolymer ? 20 : 65;
+  const col = isPolymer ? '#8b5e3c' : '#d6cbb8';
+  const stroke = isPolymer ? '#5c3a21' : '#64748b';
 
-  const bodyM = new THREE.MeshPhongMaterial({
-    color: bodyColor, shininess,
-    specular: isPolymer ? 0x111111 : 0x333333,
-  });
-  const metalM = new THREE.MeshPhongMaterial({
-    color: 0x94a3b8, shininess: 180, specular: 0x64748b,
-  });
-  const baseM = new THREE.MeshPhongMaterial({
-    color: 0x64748b, shininess: 120,
-  });
+  document.getElementById('arrCore').setAttribute('fill', col);
+  document.getElementById('arrCore').setAttribute('stroke', stroke);
 
-  const SHEDS = 14, SPACING = 0.37;
-  for (let i = 0; i < SHEDS; i++) {
-    const y = i * SPACING;
-    addToGroup(grp, new THREE.CylinderGeometry(0.09, 0.09, SPACING, 14), bodyM, 0, y + SPACING / 2, 0);
-    addToGroup(grp, new THREE.CylinderGeometry(0.31, 0.31, 0.055, 24), bodyM, 0, y + 0.07, 0);
+  const shedsEl = document.getElementById('arrSheds');
+  let html = '';
+  for (let i = 0; i < 11; i++) {
+    const y = 140 + i * 14;
+    html += `<ellipse cx="425" cy="${y}" rx="22" ry="4.5" fill="${col}" stroke="${stroke}" stroke-width="1.2"/>`;
     if (!isPolymer) {
-      addToGroup(grp, new THREE.CylinderGeometry(0.21, 0.21, 0.04, 20), bodyM, 0, y + 0.14, 0);
+      html += `<ellipse cx="425" cy="${y + 5}" rx="14" ry="2.5" fill="${col}" stroke="${stroke}" stroke-width="0.9"/>`;
     }
   }
+  shedsEl.innerHTML = html;
 
-  addToGroup(grp, new THREE.CylinderGeometry(0.11, 0.11, 0.24, 16), metalM, 0, SHEDS * SPACING + 0.08, 0);
-  addToGroup(grp, new THREE.SphereGeometry(0.09, 14, 14), metalM.clone(), 0, SHEDS * SPACING + 0.28, 0);
-  addToGroup(grp, new THREE.CylinderGeometry(0.21, 0.23, 0.14, 16), baseM, 0, -0.07, 0);
-  addToGroup(grp, new THREE.BoxGeometry(0.32, 0.05, 0.08), metalM.clone(), 0.22, -0.07, 0);
-
-  grp.position.set(0, 1.52, -1.5);
-  scene.add(grp);
-  arresterGroup = grp;
-
-  const label = isPolymer
+  const grp = document.getElementById('eq-arrester');
+  grp.dataset.name = isPolymer
     ? 'Lightning Arrester — Polymer (Class 2)'
     : 'Lightning Arrester — Porcelain (Class 1)';
-  registerHover(grp, label,
-    'Device Under Test (ZnO varistor stack). Clamps high-voltage surges to safe Residual Voltage Vr.');
 }
 
-function rebuildArrester() {
-  buildArrester();
+function onArresterTypeChange() {
+  draw2DArrester();
 }
 
-function buildHVTransformer() {
-  const grp = new THREE.Group();
-  const tankM = new THREE.MeshPhongMaterial({ color: 0x2c3f30, shininess: 25 });
-  addToGroup(grp, new THREE.BoxGeometry(1.4, 2.1, 1.0), tankM, 0, 0, 0);
-
-  const finM = new THREE.MeshPhongMaterial({ color: 0x1e2e22 });
-  for (let z = -0.4; z <= 0.4; z += 0.2) {
-    addToGroup(grp, new THREE.BoxGeometry(0.055, 1.6, 0.6), finM, 0.75, 0, z);
-    addToGroup(grp, new THREE.BoxGeometry(0.055, 1.6, 0.6), finM.clone(), -0.75, 0, z);
-  }
-
-  const bushM = new THREE.MeshPhongMaterial({ color: 0xe8d8b0, shininess: 60 });
-  for (let i = 0; i < 7; i++) {
-    addToGroup(grp, new THREE.CylinderGeometry(0.1 - i * 0.004, 0.1 - i * 0.004, 0.065, 14), bushM, 0, 1.08 + i * 0.22, 0);
-    addToGroup(grp, new THREE.CylinderGeometry(0.055, 0.055, 0.155, 10), bushM, 0, 1.11 + i * 0.22, 0);
-  }
-  addToGroup(grp, new THREE.TorusGeometry(0.14, 0.02, 8, 24),
-             new THREE.MeshPhongMaterial({ color: 0xbbbbbb, shininess: 200 }), 0, 1.08 + 7 * 0.22, 0);
-
-  const lvBushM = new THREE.MeshPhongMaterial({ color: 0xd0c8a0, shininess: 40 });
-  for (const z of [-0.25, 0.25]) {
-    const lb = addToGroup(grp, new THREE.CylinderGeometry(0.07, 0.07, 0.42, 10), lvBushM, 0, 0, z);
-    lb.rotation.x = Math.PI / 2;
-    lb.position.set(-0.9, 0.5, z);
-  }
-  addToGroup(grp, new THREE.BoxGeometry(0.75, 0.38, 0.015),
-             new THREE.MeshBasicMaterial({ color: 0x002244 }), 0, -0.6, 0.52);
-
-  grp.position.set(-5, 2.55, -1.5);
-  scene.add(grp);
-  registerHover(grp, 'HV Test Transformer',
-    'Oil-cooled step-up transformer with 7-shed porcelain bushing and top corona grading ring.');
+function onParamChange() {
+  if (!isPowered || isRunning) return;
+  const sysV = +document.getElementById('sVolt').value;
+  const bil = SYS_DATA[sysV]?.bil ?? '--';
+  document.getElementById('svgBilVal').textContent = `BIL ${bil}kV`;
 }
 
-function buildImpulseGenerator() {
-  const grp = new THREE.Group();
-  const cabM = new THREE.MeshPhongMaterial({ color: 0x3a2a18, shininess: 15 });
-  addToGroup(grp, new THREE.BoxGeometry(1.1, 1.9, 0.72), cabM, 0, 0, 0);
-
-  const panM = new THREE.MeshPhongMaterial({ color: 0x2c2010, shininess: 8 });
-  addToGroup(grp, new THREE.PlaneGeometry(1.0, 1.8), panM, 0, 0, 0.37);
-
-  const lcd = addToGroup(grp, new THREE.PlaneGeometry(0.68, 0.28),
-                         new THREE.MeshBasicMaterial({ color: 0x1e293b }), 0, 0.52, 0.375);
-  lcd.name = 'genLcd';
-
-  const knobM = new THREE.MeshPhongMaterial({ color: 0x111111, shininess: 100 });
-  [[-0.26, 0.1], [0, 0.1], [0.26, 0.1], [-0.2, -0.22], [0.2, -0.22]].forEach(([x, y]) => {
-    const k = addToGroup(grp, new THREE.CylinderGeometry(0.052, 0.052, 0.04, 12), knobM, x, y, 0.39);
-    k.rotation.x = Math.PI / 2;
-  });
-
-  [[0xdd0000, -0.15], [0x00aa00, 0], [0x00aa00, 0.15]].forEach(([c, x]) => {
-    const b = addToGroup(grp, new THREE.CylinderGeometry(0.038, 0.038, 0.03, 10),
-                          new THREE.MeshPhongMaterial({ color: c, shininess: 80 }), x, -0.5, 0.39);
-    b.rotation.x = Math.PI / 2;
-  });
-
-  addToGroup(grp, new THREE.CylinderGeometry(0.07, 0.07, 0.3, 10),
-             new THREE.MeshPhongMaterial({ color: 0xdd4400, shininess: 80 }), 0, 1.1, 0);
-  addToGroup(grp, new THREE.TorusGeometry(0.12, 0.018, 7, 20),
-             new THREE.MeshPhongMaterial({ color: 0xbbbbbb, shininess: 180 }), 0, 1.3, 0);
-
-  grp.position.set(5, 2.5, -1.5);
-  scene.add(grp);
-  registerHover(grp, 'Impulse Surge Generator',
-    'Generates calibrated 8/20 μs, 4/10 μs & 30/60 μs high-current surges from 1 kA to 40 kA.');
-}
-
-function buildOscilloscope() {
-  const grp = new THREE.Group();
-  addToGroup(grp, new THREE.BoxGeometry(1.4, 0.95, 0.72),
-             new THREE.MeshPhongMaterial({ color: 0x1a2520, shininess: 12 }), 0, 0, 0);
-  addToGroup(grp, new THREE.BoxGeometry(0.88, 0.72, 0.02),
-             new THREE.MeshPhongMaterial({ color: 0x0d1810, shininess: 5 }), -0.1, 0.06, 0.37);
-
-  const scr = addToGroup(grp, new THREE.PlaneGeometry(0.78, 0.62),
-                         new THREE.MeshBasicMaterial({ color: 0x0f172a }), -0.1, 0.06, 0.38);
-  scr.name = 'scopeScreen';
-
-  const gridLM = new THREE.LineBasicMaterial({ color: 0x006622 });
-  for (let v = -0.25; v <= 0.3; v += 0.1) {
-    mkLine(grp, [[-0.4, v + 0.06, 0.39], [0.3, v + 0.06, 0.39]], gridLM);
-    mkLine(grp, [[v - 0.1, -0.25, 0.39], [v - 0.1, 0.37, 0.39]], gridLM);
-  }
-
-  const kM = new THREE.MeshPhongMaterial({ color: 0x444444, shininess: 80 });
-  for (let i = 0; i < 4; i++) {
-    const k = addToGroup(grp, new THREE.CylinderGeometry(0.055, 0.055, 0.04, 10), kM, 0.52, 0.28 - i * 0.17, 0.39);
-    k.rotation.x = Math.PI / 2;
-  }
-
-  const bncM = new THREE.MeshPhongMaterial({ color: 0x888888, shininess: 150 });
-  for (const x of [-0.4, -0.2, 0, 0.2]) {
-    const c = addToGroup(grp, new THREE.CylinderGeometry(0.025, 0.025, 0.055, 8), bncM, x, -0.4, 0.39);
-    c.rotation.x = Math.PI / 2;
-  }
-
-  grp.position.set(-5, 2.15, 1.0);
-  scene.add(grp);
-  registerHover(grp, 'Digital Storage Oscilloscope (DSO)',
-    'Captures microsecond surge current and clamped residual voltage waveforms from the divider.');
-}
-
-function buildVoltageDivider() {
-  const grp = new THREE.Group();
-  const capM  = new THREE.MeshPhongMaterial({ color: 0x3a1515, shininess: 10 });
-  const diskM = new THREE.MeshPhongMaterial({ color: 0x1a1a1a, shininess: 5 });
-  const stemM = new THREE.MeshPhongMaterial({ color: 0xbbbbbb, shininess: 110 });
-
-  const UNITS = 6, SP = 0.44;
-  for (let i = 0; i < UNITS; i++) {
-    addToGroup(grp, new THREE.CylinderGeometry(0.14, 0.14, 0.33, 14), capM,  0, i * SP + 0.165, 0);
-    addToGroup(grp, new THREE.CylinderGeometry(0.21, 0.21, 0.05,  16), diskM, 0, i * SP + 0.345, 0);
-  }
-  addToGroup(grp, new THREE.SphereGeometry(0.07, 10, 10), stemM, 0, UNITS * SP + 0.07, 0);
-  addToGroup(grp, new THREE.BoxGeometry(0.28, 0.14, 0.02),
-             new THREE.MeshBasicMaterial({ color: 0x003366 }), 0, 0.5, 0.17);
-
-  grp.position.set(2.8, 1.52, 1.0);
-  scene.add(grp);
-  registerHover(grp, 'Capacitive Voltage Divider',
-    '6-stage HV divider that steps down kilovolt impulse surges safely for oscilloscope measurement.');
-}
-
-function buildGroundBus() {
-  const grp = new THREE.Group();
-  const busM = new THREE.MeshPhongMaterial({ color: 0x226633, shininess: 50 });
-  addToGroup(grp, new THREE.BoxGeometry(11, 0.04, 0.07), busM, 0, 1.52, 1.6);
-
-  const studM = new THREE.MeshPhongMaterial({ color: 0x33aa44, shininess: 100 });
-  for (let x = -4.5; x <= 4.5; x += 1.5) {
-    addToGroup(grp, new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), studM, x, 1.57, 1.6);
-  }
-  for (const x of [-4, 0, 4]) {
-    addToGroup(grp, new THREE.BoxGeometry(0.03, 0.4, 0.03), busM.clone(), x, 1.3, 1.6);
-    for (let j = 0; j < 3; j++) {
-      addToGroup(grp, new THREE.BoxGeometry(0.28 - j * 0.08, 0.025, 0.025), busM.clone(), x, 1.1 - j * 0.06, 1.6);
-    }
-  }
-  scene.add(grp);
-  registerHover(grp, 'Copper Grounding Busbar',
-    'Low-impedance earth busbar safely routing kiloampere arrester discharge currents to ground.');
-}
-
-function buildCables() {
-  cable([[-5, 3.85, -1.5], [-3.5, 5.3, -1.5], [0, 5.6, -1.5], [0, 5.5, -1.5]], 0xff4400);
-  cable([[5, 3.7, -1.5], [3.5, 5.1, -1.5], [0.5, 5.6, -1.5], [0, 5.6, -1.5]], 0xff4400);
-  cable([[0.22, 1.52, -1.5], [0.5, 1.53, 1.6]], 0x00cc44);
-  cable([[-5, 1.5, -1.5], [-5, 1.52, 1.6], [0, 1.52, 1.6]], 0x00cc44);
-  cable([[5, 1.5, -1.5], [5, 1.52, 1.6], [0, 1.52, 1.6]], 0x00cc44);
-  cable([[0.3, 2.6, -1.5], [2.8, 3.8, 1.0]], 0x0088ff);
-  cable([[2.8, 2.9, 1.0], [-5, 2.5, 1.0]], 0x888800);
-}
-
-function buildControlDesk() {
-  const grp = new THREE.Group();
-  const deskM = mat(0x64748b);
-  addToGroup(grp, new THREE.BoxGeometry(5.5, 0.1, 1.5), deskM, 0, 1.0, 7.5);
-
-  [[-2.3, 0.5, 6.9], [2.3, 0.5, 6.9], [-2.3, 0.5, 8.1], [2.3, 0.5, 8.1]].forEach(p => {
-    addToGroup(grp, new THREE.BoxGeometry(0.07, 1.0, 0.07), mat(0x475569), ...p);
-  });
-
-  addToGroup(grp, new THREE.BoxGeometry(1.6, 0.03, 0.4), deskM.clone(), 0, 1.07, 7.4);
-  const mon = addToGroup(grp, new THREE.BoxGeometry(1.4, 0.95, 0.055),
-                         new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 60 }), 0, 1.63, 7.14);
-  mon.rotation.x = 0.14;
-  const monScr = addToGroup(grp, new THREE.PlaneGeometry(1.2, 0.8),
-                            new THREE.MeshBasicMaterial({ color: 0x1e293b }), 0, 1.63, 7.12);
-  monScr.rotation.x = 0.14;
-  monScr.name = 'deskMonitor';
-
-  addToGroup(grp, new THREE.BoxGeometry(1.1, 0.03, 0.35),
-             new THREE.MeshPhongMaterial({ color: 0x334155, shininess: 50 }), 0, 1.07, 7.75);
-
-  scene.add(grp);
-  registerHover(grp, 'Operator Control Desk',
-    'Remote monitoring workstation positioned behind the high-voltage exclusion barrier.');
-}
-
-function buildSafetyBarrier() {
-  const grp = new THREE.Group();
-  const poleM = new THREE.MeshPhongMaterial({ color: 0xdd4400, shininess: 40 });
-  const ropeM = new THREE.LineBasicMaterial({ color: 0xffcc00 });
-  [[-5, 0, 3.5], [0, 0, 3.5], [5, 0, 3.5]].forEach(([x, y, z]) => {
-    addToGroup(grp, new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8), poleM, x, 0.6, z);
-  });
-  mkLine(grp, [[-5, 1.1, 3.5], [0, 1.1, 3.5], [5, 1.1, 3.5]], ropeM);
-  mkLine(grp, [[-5, 0.8, 3.5], [0, 0.8, 3.5], [5, 0.8, 3.5]], ropeM.clone());
-  addToGroup(grp, new THREE.BoxGeometry(1.4, 0.4, 0.02),
-             new THREE.MeshBasicMaterial({ color: 0xffcc00 }), 0, 1.15, 3.5);
-
-  scene.add(grp);
-  registerHover(grp, 'HV Safety Rope Barrier',
-    'Danger High-Voltage perimeter keeping operators clear of energized impulse apparatus.');
-}
-
-// =================================================================
-//  ANIMATION LOOP & LIGHTNING BOLTS
-// =================================================================
-function animate() {
-  requestAnimationFrame(animate);
-  frame++;
-
-  if (isRunning) {
-    const strobe = scene.getObjectByName('strobe');
-    if (strobe) strobe.intensity = (Math.sin(frame * 0.18) > 0 ? 2.8 : 0);
-
-    const ag = scene.getObjectByName('arcGlow');
-    if (ag) ag.intensity = 0.6 + Math.sin(frame * 0.12) * 0.35;
-
-    if (frame % 6 === 0) spawnBolt();
-  }
-
-  for (let i = lightningLines.length - 1; i >= 0; i--) {
-    const ln = lightningLines[i];
-    ln.userData.life -= 0.07;
-    if (ln.material) ln.material.opacity = Math.max(0, ln.userData.life);
-    if (ln.userData.life <= 0) {
-      scene.remove(ln);
-      lightningLines.splice(i, 1);
-    }
-  }
-
-  if (renderer && scene && camera) {
-    renderer.render(scene, camera);
-  }
-}
-
-function spawnBolt() {
-  const pts = [];
-  let x = 0, z = -1.5;
-  const startY = 5.6, endY = 1.55;
-  pts.push(new THREE.Vector3(x, startY, z));
-  for (let i = 1; i <= 12; i++) {
-    x += (Math.random() - 0.5) * 0.28;
-    z += (Math.random() - 0.5) * 0.18;
-    pts.push(new THREE.Vector3(x, startY - (startY - endY) * (i / 12), z));
-  }
-  const col = Math.random() > 0.35 ? 0x0066ff : 0x7c3aed;
-  mkLightningLine(pts, col);
-
-  if (Math.random() > 0.65) {
-    const branch = [pts[3].clone()];
-    let bx = pts[3].x, bz = pts[3].z;
-    for (let i = 0; i < 5; i++) {
-      bx += (Math.random() - 0.5) * 0.3;
-      bz += (Math.random() - 0.5) * 0.2;
-      branch.push(new THREE.Vector3(bx, pts[3].y - i * 0.4, bz));
-    }
-    mkLightningLine(branch, 0x0284c7);
-  }
-}
-
-function mkLightningLine(pts, color) {
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 1 });
-  const ln  = new THREE.Line(geo, mat);
-  ln.userData.life = 1.0;
-  scene.add(ln);
-  lightningLines.push(ln);
-}
-
-// =================================================================
-//  HOVER RAYCASTING & MOUSE ORBIT CONTROLS
-// =================================================================
-function setGroupHighlight(grp, on) {
-  if (!grp) return;
-  grp.traverse(child => {
-    if (child.isMesh && child.material && child.material.emissive) {
-      if (on) {
-        if (child.userData.origEmissive === undefined) {
-          child.userData.origEmissive = child.material.emissive.getHex();
-        }
-        child.material.emissive.setHex(0x0369a1);
-      } else if (child.userData.origEmissive !== undefined) {
-        child.material.emissive.setHex(child.userData.origEmissive);
-      }
-    }
+function setup2DHover() {
+  document.querySelectorAll('.equip-2d').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      document.getElementById('ttName').textContent = el.dataset.name || 'Equipment';
+      document.getElementById('ttDesc').textContent = el.dataset.desc || '';
+      document.getElementById('equipTooltip').style.display = 'block';
+    });
+    el.addEventListener('mousemove', moveTooltip);
+    el.addEventListener('mouseleave', hideTooltip);
   });
 }
 
-function handleHover(clientX, clientY) {
-  const col = document.getElementById('sceneCol');
-  const cv  = document.getElementById('labCanvas');
-  const tt  = document.getElementById('equipTooltip');
-  const rect = cv.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return;
-
-  const mouse = new THREE.Vector2(
-    ((clientX - rect.left) / rect.width) * 2 - 1,
-    -((clientY - rect.top) / rect.height) * 2 + 1
-  );
-
-  raycaster.setFromCamera(mouse, camera);
-  const hits = raycaster.intersectObjects(hoverTargets, true);
-
-  let foundGrp = null;
-  if (hits.length > 0) {
-    let cur = hits[0].object;
-    while (cur && !cur.userData.equipName) cur = cur.parent;
-    if (cur && cur.userData.equipName) foundGrp = cur;
-  }
-
-  if (foundGrp !== hoveredGroup) {
-    setGroupHighlight(hoveredGroup, false);
-    hoveredGroup = foundGrp;
-    setGroupHighlight(hoveredGroup, true);
-  }
-
-  if (foundGrp) {
-    cv.style.cursor = 'pointer';
-    document.getElementById('ttName').textContent = foundGrp.userData.equipName;
-    document.getElementById('ttDesc').textContent = foundGrp.userData.equipDesc;
-    tt.style.display = 'block';
-
-    const localX = clientX - rect.left + 14;
-    const localY = clientY - rect.top - 12;
-    const maxX = col.clientWidth - tt.offsetWidth - 10;
-    const maxY = col.clientHeight - tt.offsetHeight - 10;
-    tt.style.left = Math.max(8, Math.min(localX, maxX)) + 'px';
-    tt.style.top  = Math.max(8, Math.min(localY, maxY)) + 'px';
-  } else {
-    cv.style.cursor = isDrag ? 'grabbing' : 'grab';
-    tt.style.display = 'none';
-  }
-}
-
-function setupMouse() {
-  const cv = document.getElementById('labCanvas');
-
-  cv.addEventListener('mousedown', e => {
-    isDrag = true; prevMX = e.clientX; prevMY = e.clientY;
-    document.getElementById('equipTooltip').style.display = 'none';
-  });
-  window.addEventListener('mouseup', () => { isDrag = false; });
-  window.addEventListener('mousemove', e => {
-    if (isDrag) {
-      camTheta -= (e.clientX - prevMX) * 0.008;
-      camPhi    = Math.max(0.05, Math.min(1.5, camPhi - (e.clientY - prevMY) * 0.008));
-      prevMX = e.clientX; prevMY = e.clientY;
-      syncCamera();
-    } else if (e.target === cv) {
-      handleHover(e.clientX, e.clientY);
-    }
-  });
-  cv.addEventListener('mouseleave', () => {
-    setGroupHighlight(hoveredGroup, false);
-    hoveredGroup = null;
-    document.getElementById('equipTooltip').style.display = 'none';
-  });
-
-  cv.addEventListener('wheel', e => {
-    camR = Math.max(3, Math.min(26, camR + e.deltaY * 0.022));
-    syncCamera();
-    e.preventDefault();
-  }, { passive: false });
-
-  cv.addEventListener('touchstart', e => {
-    isDrag = true;
-    prevMX = e.touches[0].clientX;
-    prevMY = e.touches[0].clientY;
-  });
-  window.addEventListener('touchend', () => { isDrag = false; });
-  window.addEventListener('touchmove', e => {
-    if (!isDrag) return;
-    camTheta -= (e.touches[0].clientX - prevMX) * 0.009;
-    camPhi    = Math.max(0.05, Math.min(1.5, camPhi - (e.touches[0].clientY - prevMY) * 0.009));
-    prevMX = e.touches[0].clientX;
-    prevMY = e.touches[0].clientY;
-    syncCamera();
-  });
-}
-
-function syncCamera() {
-  if (!camera) return;
-  camera.position.set(
-    CAM_TARGET.x + camR * Math.sin(camTheta) * Math.cos(camPhi),
-    CAM_TARGET.y + camR * Math.sin(camPhi),
-    CAM_TARGET.z + camR * Math.cos(camTheta) * Math.cos(camPhi)
-  );
-  camera.lookAt(CAM_TARGET);
-}
-
-function onResize() {
-  const col = document.getElementById('sceneCol');
-  if (!col || !renderer || !camera) return;
-  const w = col.clientWidth, h = col.clientHeight;
-  if (w > 0 && h > 0) {
-    renderer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  }
-}
-
-// =================================================================
-//  POWER & PARAMETER HANDLERS
-// =================================================================
 function togglePower() {
-  if (isRunning) return;
+  if (!setupComplete || isRunning) return;
   isPowered = !isPowered;
 
   const btn   = document.getElementById('bPower');
   const arrow = document.getElementById('powerArrow');
-
-  const scopeScr = scene.getObjectByName('scopeScreen');
-  const genLcd   = scene.getObjectByName('genLcd');
-  const deskMon  = scene.getObjectByName('deskMonitor');
+  const sysV  = +document.getElementById('sVolt').value;
+  const bil   = SYS_DATA[sysV]?.bil ?? 170;
 
   if (isPowered) {
     btn.textContent = 'POWER OFF';
     btn.className   = 'btn-power on';
     arrow.style.display = 'none';
-    setBtn('bRun', '▶ RUN TEST', false);
-    setDisp('-- kA', '-- kV', '-- kV', 'READY', 'ready');
-    setInst('Lab energized! Hover any 3D equipment to inspect it. Choose parameters & click <strong>RUN TEST</strong>.');
-    if (scopeScr) scopeScr.material.color.setHex(0x003300);
-    if (genLcd)   genLcd.material.color.setHex(0x004400);
-    if (deskMon)  deskMon.material.color.setHex(0x0284c7);
+    document.getElementById('bRun').disabled = false;
+
+    document.getElementById('genScreen2d').setAttribute('fill', '#064e3b');
+    document.getElementById('genScreenTxt').setAttribute('fill', '#6ee7b7');
+    document.getElementById('genScreenTxt').textContent = 'READY';
+    document.getElementById('genLamp2d').setAttribute('fill', '#22c55e');
+
+    set2DMeters('-- kA', '-- kV', `BIL ${bil}kV`, 'READY', '#059669');
+    setInst('Lab energized! Configure parameters & click <strong>▶ RUN TEST</strong>.');
   } else {
     btn.textContent = 'POWER ON';
     btn.className   = 'btn-power off';
-    arrow.style.display = 'block';
+    if (setupComplete) arrow.style.display = 'block';
     canAdd     = false;
     pendingObs = null;
-    setBtn('bRun', '▶ RUN TEST', true);
-    setBtn('bAdd', '➕ ADD', true);
-    setDisp('-- kA', '-- kV', '-- kV', 'POWER OFF', 'off');
-    setInst('Welcome to the Simulator! Start the Simulator by clicking the <strong>POWER ON</strong> button.');
-    if (scopeScr) scopeScr.material.color.setHex(0x1e293b);
-    if (genLcd)   genLcd.material.color.setHex(0x1e293b);
-    if (deskMon)  deskMon.material.color.setHex(0x1e293b);
+    document.getElementById('bRun').disabled = true;
+    document.getElementById('bAdd').disabled = true;
+
+    document.getElementById('genScreen2d').setAttribute('fill', '#1e293b');
+    document.getElementById('genScreenTxt').setAttribute('fill', '#94a3b8');
+    document.getElementById('genScreenTxt').textContent = 'OFF';
+    document.getElementById('genLamp2d').setAttribute('fill', '#475569');
+
+    setNeedle(0);
+    document.getElementById('scopeWave').setAttribute('d', 'M 75 276 L 149 276');
+    set2DMeters('-- kA', '-- kV', 'BIL --', 'OFF', '#64748b');
+    if (setupComplete) {
+      setInst('Setup Complete! Click the red <strong>POWER ON</strong> button to energize the lab.');
+    }
   }
 }
 
@@ -1139,9 +861,6 @@ function onCurrentSlide() {
   document.getElementById('iSliderVal').textContent = iKA + ' kA';
 }
 
-// =================================================================
-//  PHYSICS CALCULATIONS
-// =================================================================
 function calcVr(sysV, iKA, waveform, arrType) {
   const d  = SYS_DATA[sysV];   if (!d) return 0;
   const im = CURR_MULT[iKA] ?? 1.0;
@@ -1156,22 +875,94 @@ function getResult(vr, sysV) {
   return vr < bil * 0.80 ? 'PASS' : 'FAIL';
 }
 
-// =================================================================
-//  TEST EXECUTION & UI ACTIONS
-// =================================================================
 function runTest() {
-  if (!isPowered || isRunning) return;
+  if (!setupComplete || !isPowered || isRunning) return;
   isRunning  = true;
   canAdd     = false;
   pendingObs = null;
 
-  setBtn('bRun', '⏳ TESTING…', true);
-  setBtn('bAdd', '➕ ADD', true);
-  setDisp('--', '--', '--', 'TESTING', 'running');
-  setInst('Impulse generator firing! Surge discharging across Lightning Arrester...');
+  document.getElementById('bRun').disabled = true;
+  document.getElementById('bRun').textContent = '⏳ TESTING...';
+  document.getElementById('bAdd').disabled = true;
 
-  clearTimeout(runTimer);
-  runTimer = setTimeout(finishTest, 3400);
+  const sysV = +document.getElementById('sVolt').value;
+  const iKA  = getSelectedCurrent();
+  const wave = document.getElementById('iWave').value;
+  const bil  = SYS_DATA[sysV]?.bil ?? 170;
+
+  set2DMeters(`${iKA} kA`, '-- kV', `BIL ${bil}kV`, 'TESTING', '#0284c7');
+  document.getElementById('genScreenTxt').textContent = 'FIRING';
+  document.getElementById('busFlowArrows').setAttribute('opacity', '1');
+  document.getElementById('gndFlowArrows').setAttribute('opacity', '1');
+  setInst('Impulse Generator firing! Surge current flowing through arrester to ground...');
+
+  const startMs = performance.now();
+  const durationMs = 2800;
+
+  cancelAnimationFrame(animHandle);
+  function step(now) {
+    const elapsed = now - startMs;
+    const progress = Math.min(1, elapsed / durationMs);
+
+    const sec = Math.floor(elapsed / 1000);
+    const cs  = Math.floor((elapsed % 1000) / 10);
+    document.getElementById('timerText').textContent =
+      `00:${String(sec).padStart(2, '0')}:${String(cs).padStart(2, '0')}`;
+
+    drawLightning2D();
+    setNeedle(0.3 + Math.sin(progress * Math.PI) * 0.65);
+    drawScopeWave(wave, progress);
+
+    if (progress < 1 && isRunning) {
+      animHandle = requestAnimationFrame(step);
+    } else if (isRunning) {
+      finishTest();
+    }
+  }
+  animHandle = requestAnimationFrame(step);
+}
+
+function drawLightning2D() {
+  let pts = 'M 425 118 ';
+  for (let y = 132; y <= 292; y += 16) {
+    const x = 425 + (Math.random() - 0.5) * 26;
+    pts += `L ${x.toFixed(1)} ${y} `;
+  }
+  pts += 'L 425 302';
+  const arc1 = document.getElementById('lightningArc2d');
+  const arc2 = document.getElementById('lightningArcCore');
+  arc1.setAttribute('d', pts);
+  arc2.setAttribute('d', pts);
+  arc1.setAttribute('opacity', '0.95');
+  arc2.setAttribute('opacity', '0.95');
+}
+
+function drawScopeWave(wave, p) {
+  const peakX = wave === '4/10' ? 88 : (wave === '30/60' ? 105 : 95);
+  const maxX  = 75 + Math.floor(74 * Math.min(1, p * 1.15));
+  let d = 'M 75 276 ';
+  for (let x = 76; x <= maxX; x += 2) {
+    const t = x - 75;
+    const peakT = peakX - 75;
+    let yOff = 0;
+    if (t <= peakT) {
+      yOff = 42 * Math.sin((t / peakT) * (Math.PI / 2));
+    } else {
+      yOff = 42 * Math.exp(-(t - peakT) / (wave === '30/60' ? 38 : 22));
+    }
+    d += `L ${x} ${(276 - yOff).toFixed(1)} `;
+  }
+  document.getElementById('scopeWave').setAttribute('d', d);
+}
+
+function setNeedle(norm) {
+  const angleDeg = -135 + norm * 180;
+  const rad = (angleDeg * Math.PI) / 180;
+  const x2 = 340 + 16 * Math.cos(rad);
+  const y2 = 206 + 16 * Math.sin(rad);
+  const needle = document.getElementById('vrNeedle');
+  needle.setAttribute('x2', x2.toFixed(1));
+  needle.setAttribute('y2', y2.toFixed(1));
 }
 
 function finishTest() {
@@ -1181,24 +972,31 @@ function finishTest() {
   const atype = document.getElementById('aType').value;
 
   const vr     = calcVr(sysV, iKA, wave, atype);
-  const bil    = SYS_DATA[sysV]?.bil ?? 0;
+  const bil    = SYS_DATA[sysV]?.bil ?? 170;
   const result = getResult(vr, sysV);
 
   pendingObs = { sysV, iKA, wave, atype, vr, bil, result };
 
-  setDisp(iKA + ' kA', vr + ' kV', bil + ' kV', result, result.toLowerCase());
-
   isRunning = false;
   canAdd    = true;
+  surgeCount++;
+  document.getElementById('surgeCountTxt').textContent = String(surgeCount).padStart(2, '0');
 
-  setBtn('bRun', '▶ RUN TEST', false);
-  setBtn('bAdd', '➕ ADD', false);
+  document.getElementById('lightningArc2d').setAttribute('opacity', '0');
+  document.getElementById('lightningArcCore').setAttribute('opacity', '0');
+  document.getElementById('busFlowArrows').setAttribute('opacity', '0');
+  document.getElementById('gndFlowArrows').setAttribute('opacity', '0');
+  document.getElementById('genScreenTxt').textContent = 'READY';
+
+  setNeedle(Math.min(0.95, vr / bil));
+  drawScopeWave(wave, 1);
+  set2DMeters(`${iKA} kA`, `${vr} kV`, `BIL ${bil}kV`, result, result === 'PASS' ? '#059669' : '#dc2626');
+
+  document.getElementById('bRun').disabled = false;
+  document.getElementById('bRun').textContent = '▶ RUN TEST';
+  document.getElementById('bAdd').disabled = false;
+
   setInst(`Test complete (Vᵣ = <strong>${vr} kV</strong>). Click <strong>ADD</strong> to record reading &amp; plot V–I Curve.`);
-
-  const strobe = scene.getObjectByName('strobe');
-  const ag     = scene.getObjectByName('arcGlow');
-  if (strobe) strobe.intensity = 0;
-  if (ag)     ag.intensity     = 0;
 }
 
 function addObs() {
@@ -1209,39 +1007,42 @@ function addObs() {
 
   pendingObs = null;
   canAdd     = false;
-  setBtn('bAdd', '➕ ADD', true);
-  setInst('Observation saved! Change <strong>Discharge Current</strong> slider &amp; run again to plot multi-point V–I curve.');
-}
-
-function cycleView() {
-  viewIdx = (viewIdx + 1) % VIEW_PRESETS.length;
-  const v = VIEW_PRESETS[viewIdx];
-  camTheta = v.theta; camPhi = v.phi; camR = v.r;
-  syncCamera();
+  document.getElementById('bAdd').disabled = true;
+  setInst('Saved! Adjust <strong>Discharge Current</strong> slider &amp; run again to plot multi-point V–I curve.');
 }
 
 function resetAll() {
   isRunning  = false;
   canAdd     = false;
   pendingObs = null;
-  clearTimeout(runTimer);
+  surgeCount = 0;
+  cancelAnimationFrame(animHandle);
 
-  lightningLines.forEach(l => scene.remove(l));
-  lightningLines.length = 0;
+  document.getElementById('surgeCountTxt').textContent = '00';
+  document.getElementById('timerText').textContent = '00:00:00';
+  document.getElementById('lightningArc2d').setAttribute('opacity', '0');
+  document.getElementById('lightningArcCore').setAttribute('opacity', '0');
+  document.getElementById('busFlowArrows').setAttribute('opacity', '0');
+  document.getElementById('gndFlowArrows').setAttribute('opacity', '0');
+  document.getElementById('scopeWave').setAttribute('d', 'M 75 276 L 149 276');
+  setNeedle(0);
 
-  ['strobe', 'arcGlow'].forEach(n => {
-    const l = scene.getObjectByName(n);
-    if (l) l.intensity = 0;
-  });
+  document.getElementById('bRun').textContent = '▶ RUN TEST';
+  document.getElementById('bRun').disabled = !(setupComplete && isPowered);
+  document.getElementById('bAdd').disabled = true;
 
-  setBtn('bRun', '▶ RUN TEST', !isPowered);
-  setBtn('bAdd', '➕ ADD', true);
-  if (isPowered) {
-    setDisp('-- kA', '-- kV', '-- kV', 'READY', 'ready');
-    setInst('Observations cleared. Configure parameters and click <strong>RUN TEST</strong>.');
+  const sysV = +document.getElementById('sVolt').value;
+  const bil  = SYS_DATA[sysV]?.bil ?? 170;
+
+  if (setupComplete && isPowered) {
+    document.getElementById('genScreenTxt').textContent = 'READY';
+    set2DMeters('-- kA', '-- kV', `BIL ${bil}kV`, 'READY', '#059669');
+    setInst('Observations cleared. Set parameters and click <strong>RUN TEST</strong>.');
+  } else if (setupComplete) {
+    set2DMeters('-- kA', '-- kV', 'BIL --', 'OFF', '#64748b');
+    setInst('Setup Complete! Click the red <strong>POWER ON</strong> button to energize the lab.');
   } else {
-    setDisp('-- kA', '-- kV', '-- kV', 'POWER OFF', 'off');
-    setInst('Welcome to the Simulator! Start the Simulator by clicking the <strong>POWER ON</strong> button.');
+    set2DMeters('-- kA', '-- kV', 'BIL --', 'OFF', '#64748b');
   }
 
   observations = [];
@@ -1249,11 +1050,6 @@ function resetAll() {
   if (viChart) { viChart.destroy(); viChart = null; }
   const ctx = document.getElementById('viChart').getContext('2d');
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-
-  viewIdx = 0;
-  const v = VIEW_PRESETS[0];
-  camTheta = v.theta; camPhi = v.phi; camR = v.r;
-  syncCamera();
 }
 
 function printReport() {
@@ -1264,13 +1060,25 @@ function printReport() {
   window.print();
 }
 
-// =================================================================
-//  TABLE & CHART RENDER
-// =================================================================
+function set2DMeters(curr, volt, bil, stat, color) {
+  const cEl = document.getElementById('svgCurrVal');
+  const vEl = document.getElementById('svgVoltVal');
+  const bEl = document.getElementById('svgBilVal');
+  const sEl = document.getElementById('svgStatVal');
+  cEl.textContent = curr; cEl.setAttribute('fill', color);
+  vEl.textContent = volt; vEl.setAttribute('fill', color);
+  bEl.textContent = bil;  bEl.setAttribute('fill', color === '#64748b' ? '#64748b' : '#0f172a');
+  sEl.textContent = stat; sEl.setAttribute('fill', color);
+}
+
+function setInst(html) {
+  document.getElementById('instText').innerHTML = html;
+}
+
 function renderTable() {
   const tbody = document.getElementById('obsBody');
   if (observations.length === 0) {
-    tbody.innerHTML = '<tr class="no-data"><td colspan="7">No observations yet. Turn Power ON, run a test &amp; click ADD.</td></tr>';
+    tbody.innerHTML = '<tr class="no-data"><td colspan="7">Complete setup, turn Power ON, run a test &amp; click ADD.</td></tr>';
     return;
   }
   tbody.innerHTML = observations.map(o => `
@@ -1313,7 +1121,7 @@ function renderChart() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 500 },
+      animation: { duration: 450 },
       plugins: {
         legend: { labels: { color: '#1e293b', font: { size: 10.5, weight: 'bold' } } },
         tooltip: {
@@ -1336,61 +1144,4 @@ function renderChart() {
       },
     },
   });
-}
-
-// =================================================================
-//  DISPLAY & UTILITY HELPERS
-// =================================================================
-function setDisp(curr, volt, bil, stat, cls) {
-  const cCls = 'lcd-screen lcd-' + (cls || 'off');
-  ['dI', 'dV', 'dBIL', 'dStat'].forEach((id, idx) => {
-    const el = document.getElementById(id);
-    el.textContent = [curr, volt, bil, stat][idx];
-    el.className   = cCls;
-  });
-}
-
-function setInst(html) {
-  document.getElementById('instText').innerHTML = html;
-}
-
-function setBtn(id, txt, disabled) {
-  const el = document.getElementById(id);
-  el.textContent = txt;
-  el.disabled    = disabled;
-}
-
-function mat(color, shininess = 15) {
-  return new THREE.MeshPhongMaterial({ color, shininess });
-}
-
-function addMesh(geo, material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geo, material);
-  m.position.set(x, y, z);
-  m.castShadow    = true;
-  m.receiveShadow = true;
-  scene.add(m);
-  return m;
-}
-
-function addToGroup(grp, geo, material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geo, material);
-  m.position.set(x, y, z);
-  m.castShadow    = true;
-  m.receiveShadow = true;
-  grp.add(m);
-  return m;
-}
-
-function cable(pointArrays, color) {
-  const pts = pointArrays.map(p => new THREE.Vector3(...p));
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color })));
-}
-
-function mkLine(target, pointArrays, material) {
-  const pts = pointArrays.map(p => new THREE.Vector3(...p));
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  const ln  = new THREE.Line(geo, material);
-  target.add(ln);
 }
